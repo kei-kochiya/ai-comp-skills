@@ -10,6 +10,7 @@ A curated repository of competitive machine learning knowledge distilled from wi
 - **Human Knowledge Base ([`Handbook/`](Handbook/README.md))**: Deep-dive competition post-mortems covering data forensics, architectures, CV discipline, ensembling, and anti-patterns.
 - **Universal AI Agent Skills ([`.agent/skills/`](.agent/skills/))**: Auto-discovered Antigravity runbooks (`SKILL.md` + `references/`) containing **strictly transferable, cross-competition techniques** (competition-specific hacks stay in `Handbook/`).
 - **Full Detailed Catalog ([`DETAILS.md`](DETAILS.md))**: Per-competition breakthrough tables, full cookbook index, and complete repository tree.
+- **Portable Agent Guide ([`AGENTS.md`](AGENTS.md))**: Cross-machine, cross-agent operating manual for competing with or continuing to expand this repository without overwriting `.agent/skills/`.
 
 ---
 

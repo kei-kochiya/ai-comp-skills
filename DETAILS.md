@@ -177,6 +177,7 @@ Not every winning trick belongs in `.agent/skills/`:
 kaggle-skills/
 ├── README.md                                 # Concise overview & navigation
 ├── DETAILS.md                                # Full competition index, cookbooks & tree (this file)
+├── AGENTS.md                                 # Portable cross-machine / cross-agent operating manual
 ├── .gitignore                                # Ignores local large competition data
 ├── .agent/
 │   └── skills/                               # Native Antigravity auto-discovered skills
