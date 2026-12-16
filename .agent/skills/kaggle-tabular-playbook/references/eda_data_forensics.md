@@ -1,6 +1,6 @@
 # Exploratory Data Forensics (DS & DA Playbook)
 
-**Origin**: Chris Deotte (`@cdeotte`, NVIDIA) & Kaggle Grandmaster Tabular Methodology  
+**Origin**: Competitive ML Tabular Forensics Methodology  
 **Purpose**: Rigorous Data Science (DS) and Data Analysis (DA) procedures to uncover hidden data generators, train/test distribution shifts, categorical interactions, and synthetic perturbation artifacts.
 
 ---

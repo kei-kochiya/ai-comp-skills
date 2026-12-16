@@ -1,12 +1,30 @@
 ---
 name: kaggle-time-series-playbook
 description: >-
-  Universal competitive time-series and multi-agent spatiotemporal forecasting playbook for Kaggle. Use when setting up grouped/temporal CV, parameterizing displacement/cumsum targets, choosing GaussianNLL vs decayed TemporalHuber losses, building factorized spatiotemporal encoders (Depthwise Conv1d / GRU + Entity Transformer), exploiting geometric symmetries and early-frame shift augmentation, or ensembling trajectories.
+  Universal competitive time-series, spatiotemporal trajectory, probabilistic
+  quantile forecasting, wearable IMU, multi-agent pose, and landmark seq2seq
+  playbook. Use for grouped/temporal/LOYO CV, displacement/cumsum targets,
+  streaming online learning, retail MAPE, irregular light curves, pinball loss
+  with conformal calibration, or TFLite landmark CTC/seq2seq. Do not use for
+  static tabular-only or raw audio/EEG waveform classification.
 ---
 
-# Kaggle Time Series & Spatiotemporal Forecasting Playbook
+# Competitive Time Series & Spatiotemporal Forecasting Playbook
 
-A universal competitive workflow for sequential and multi-agent spatiotemporal forecasting challenges. Competition-specific field geometry, IDs, and external seasonal datasets remain strictly in `Handbook/time_series/`.
+A universal competitive workflow for sequential, forecasting, and multi-agent spatiotemporal challenges. **Load only the matching reference below** — competition-specific constants stay in `Handbook/time_series/`. *(**Core** = `≥ 2` comps; **Specialist** = `1`-comp/niche.)*
+
+## Quick Regime Routing
+
+| Regime / Metric | Tier | Open Reference | Avoid / Caveat |
+| :--- | :---: | :--- | :--- |
+| Multi-agent trajectories (`RMSE`, `cumsum`, symmetries) | Core | [`spatiotemporal_forecasting_recipes.md`](./references/spatiotemporal_forecasting_recipes.md) | Skip CVAE/multimodal sampling under RMSE |
+| Streaming finance & online adaptation / risk targeting | Core | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§1) | Never carry offline Adam momentum online |
+| Wearable IMU & multimodal sensor classification | Specialist | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§2) | Replace quaternions w/ 6D rotations |
+| Multi-agent pose action segmentation (multi-source) | Specialist | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§3) | Use 3-state masking & egocentric skeleton |
+| Multi-horizon retail demand (`MAPE`, structural growth) | Core | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§4) | Avoid raw short target lags on long horizons |
+| Irregular multi-band light curves (small-`N` `F1`) | Specialist | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§5) | Skip `SMOTE` when positives `< 300` |
+| Probabilistic quantile forecasting & conformal (`pinball`) | Specialist | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§6) | Skip dropout in small-`N` quantile MLPs |
+| Landmark seq2seq/CTC & `TFLite` edge deployment | Specialist | [`financial_online_sensor_and_pose.md`](./references/financial_online_sensor_and_pose.md) (§7) | Train native `fp16` before `fp16` TFLite export |
 
 ---
 
@@ -88,5 +106,5 @@ Refer to [`references/financial_online_sensor_and_pose.md`](./references/financi
 
 ## 7. References & Case Studies
 - [Spatiotemporal Losses, Early-Frame Shift, Context-Node Attention & Polar Ensembling](./references/spatiotemporal_forecasting_recipes.md)
-- [Streaming Financial Online Learning, Wearable Sensors, Multi-Agent Pose, Retail Demand & Irregular Multi-Band TS](./references/financial_online_sensor_and_pose.md)
-- Case Studies: [`NFL BDB 2026`](../../../Handbook/time_series/nfl-big-data-bowl-2026.md) · [`Jane Street`](../../../Handbook/time_series/jane-street-realtime-market.md) · [`Hull Tactical`](../../../Handbook/time_series/hull-tactical-market-prediction.md) · [`CMI Sensor`](../../../Handbook/time_series/cmi-sensor-behavior.md) · [`MITSUI Commodity`](../../../Handbook/time_series/mitsui-commodity-prediction.md) · [`MABe Behavior`](../../../Handbook/time_series/mabe-mouse-behavior.md) · [`Rohlik Orders`](../../../Handbook/time_series/rohlik-orders-forecasting.md) · [`MALLORN Astronomy`](../../../Handbook/time_series/mallorn-astronomical-classification.md)
+- [Streaming Finance, Wearable IMU, Pose, Retail, Irregular TS, Quantile/Conformal & Landmark Seq2Seq](./references/financial_online_sensor_and_pose.md)
+- Case Studies: [`NFL BDB 2026`](../../../Handbook/time_series/nfl-big-data-bowl-2026.md) · [`Jane Street`](../../../Handbook/time_series/jane-street-realtime-market.md) · [`Hull Tactical`](../../../Handbook/time_series/hull-tactical-market-prediction.md) · [`CMI Sensor`](../../../Handbook/time_series/cmi-sensor-behavior.md) · [`MITSUI Commodity`](../../../Handbook/time_series/mitsui-commodity-prediction.md) · [`MABe Behavior`](../../../Handbook/time_series/mabe-mouse-behavior.md) · [`Rohlik Orders`](../../../Handbook/time_series/rohlik-orders-forecasting.md) · [`MALLORN Astronomy`](../../../Handbook/time_series/mallorn-astronomical-classification.md) · [`Water Supply Rodeo`](../../../Handbook/time_series/drivendata-water-supply-forecast-rodeo.md) · [`ASL Fingerspelling`](../../../Handbook/multimodal/asl-fingerspelling.md)

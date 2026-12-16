@@ -41,7 +41,19 @@ Keep the short landing page and detailed catalogs synchronized:
 2. Update [`DETAILS.md`](../../../DETAILS.md) (competition table + directory tree + skill cookbooks if skills changed).
 3. Update [`README.md`](../../../README.md) (increment track count and list any newly created skill—keep `README.md` concise!).
 
-### C. Codify Strictly Universal Skills (`.agent/skills/`)
-Apply a **strict universal-only filter** before modifying or creating any skill:
-- **Promote to `.agent/skills/` ONLY IF** the technique transfers reliably across multiple competitions in its domain (e.g., dense DINOv3 `1×1 Conv` patch heads, dual-threshold empty-mask gating, FP8 KV-cache + uncatchable-leader early stopping, `GaussianNLL`/`TemporalHuber` displacement forecasting, cosine embedding distillation + label-sum-capped soft PL).
-- **Keep STRICTLY in `Handbook/`** any single-competition hack, regional/dataset constant, magic multiplier, specific play/sample ID, or one-off external dataset join.
+### C. Codify Strictly Universal Skills (`.agent/skills/`) — Evidence-Tier & Anti-Bloat Gate
+Follow the **3-tier progressive-disclosure standard** (`AgentSkills.io` / Antigravity):
+1. **Level 1 (Frontmatter)**: `name` matches folder (`≤ 64` chars, lowercase hyphenated); `description` is third-person, `≤ 600` chars target (`1,024` hard cap), no `<` / `>`, with explicit `Use when ...` and `Do not use for ...` boundaries.
+2. **Level 2 (`SKILL.md` — keep lean!)**: Target `≤ 150` lines (`500` hard cap). Never dump long summaries of every new competition into `SKILL.md` — add **one concise row** to the `## Quick Regime Routing` table pointing to a Level-3 `references/*.md` section, and append the link to `Case Studies:`.
+3. **Evidence Tiers (prevent single-comp tricks from diluting core rules)**:
+   - **`Core` (`≥ 2` independent competitions)**: Eligible for default checklists in `SKILL.md` and `references/`.
+   - **`Specialist` (`1` competition / niche paradigm)**: Keep inside a scoped `references/*.md` section with explicit **`When / NOT for`** triggers and caveat conditions — never present as a blanket default.
+   - **`Handbook`-only (NEVER promote)**: Single-competition hacks, team/column/dataset names, magic multipliers, ephemeral checkpoint names, or engine minor-version quirks (except concrete examples kept clearly separate from principles).
+4. **Reconcile Contradictions Explicitly**: Whenever two competitions disagree (e.g., spectral indices helping vs. hurting, `FP32` vs. `BF16` state, FP filter helping `PQ` vs. hurting `mAP`/`F5`), state the **exact trigger condition** that decides between them.
+
+### D. Automated Pre-Commit Verification
+Run the bundled zero-dependency verifier from the repository root and confirm **0 issues** before committing:
+
+```bash
+uv run --no-project python .agent/skills/kaggle-competition-distiller/scripts/verify_repo.py
+```

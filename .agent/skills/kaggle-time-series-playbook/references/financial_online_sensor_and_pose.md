@@ -84,3 +84,83 @@ When classifying rare events (`< 5%` positives, tiny positive counts `100–300`
 3. **Base-Rate-Aligned Small-N `F1` Thresholding & Anti-Patterns**:
    - Tune thresholds via **global OOF PR-curve or median per-fold OOF threshold**, verifying that the test predicted positive rate stays tightly anchored to the true class base rate.
    - **Avoid on Small-N Imbalanced `F1`**: `SMOTE` / `ADASYN` / synthetic oversampling, aggressive SHAP feature pruning, heavy Optuna HPO, naive test pseudo-labeling, and blind multi-model/multi-seed blending when each fold contains only `~20–30` positives (regularized single GBDTs frequently out-generalize complex stacks!).
+
+
+---
+
+## 6. Probabilistic Quantile Forecasting, Conformal Calibration & Live Data Delays
+
+When predicting calibrated predictive intervals (e.g., `P10 / P50 / P90` under averaged pinball / quantile loss) for small-`N` seasonal or multi-site panels (`~40–60` historical cycles):
+1. **Strict Fold-Isolated LOYO CV + Untouched Design Holdout**:
+   - Inside every Leave-One-Year-Out (`LOYO`) fold, **exclude the held-out year *before*** computing sensor-to-target correlations, `month_day` z-score statistics, and parametric distribution fits.
+   - Reserve a **separate untouched historical decade** (e.g., the 10 years prior to the scored CV window) for architecture/feature selection to avoid meta-overfitting, and **freeze historical data snapshots** to prevent retrospective gauge/reporting revisions from leaking.
+2. **Pool Entities + Substitute Already-Observed Partial-Period Totals**:
+   - With few cycles per site, **pooling all entities** (`entity_id` categorical + static geospatial coordinates/attributes + normalized z-score deviations) beats fitting separate per-site models.
+   - When forecasting a cumulative seasonal total *mid-season*, eliminate unnecessary variance via one of three equivalent decompositions:
+     1. **Sub-period blend**: Train both a full-season model and a monthly/sub-period model, **replace already-observed past sub-periods with actual ground truth** before summing, and blend using quantile-specific weights (giving higher weight to the sub-period model as the season progresses).
+     2. **Residual target diff**: Subtract already-observed cumulative volume from the seasonal target during in-season issue dates.
+     3. **Direct physics skip connection**: Add the known cumulative-to-date feature directly to a multi-output MLP's `[P10, P50, P90]` outputs trained jointly with pinball loss.
+3. **Resilience to Live Operational Data Delays & Small-`N` Augmentation**:
+   - Live feeds suffer missing/delayed stations that silently slash live score. Train a **multi-dependency ensemble** (multiple GBDT variants conditioned on distinct subsets of input feeds), scale redundant station feeds `0–max` before averaging top-`K`, and normalize noisy sensors with **per-site RANSAC linear mini-models**.
+   - Augment small positive-valued cycles by `4–5×` with multiplicative `Uniform(0.5, 1.5)` scaling on positive flow/stock features and targets (treat signed/negatively correlated covariates like temperature separately).
+   - Guard against **late-season depletion bias** by freezing cumulative-stock feature lookups at the end-of-accumulation date once melt/drawdown begins.
+4. **Conformal Calibration, Lead-Time Tail Blending & Non-Crossing**:
+   - At long lead times, GBDT `P10/P90` severely under-covers rare extremes. Fit per-entity parametric MLE distributions, center them on the model's `P50`, and blend their `P10/P90` with GBDT `P10/P90` using **weights that decay monotonically as lead time shrinks** (e.g., `0.60 → 0.05`).
+   - Apply **grouped Conformalized Quantile Regression (CQR)** on OOF residuals to hit exact nominal coverage (e.g., `80%`) per `(entity, issue_date)` — often with zero pinball-loss penalty — followed by `3`-step clipping: (1) historical bounds, (2) **non-crossing** (`P10 = min(P10, P50)`, `P90 = max(P90, P50)`), (3) observed-so-far lower floor.
+   - **Avoid**: **Dropout** in small-`N` quantile MLPs (consistently distorts `P10/P90` tails) and noisy global teleconnection indices over tiny `~40–60`-year samples.
+
+```python
+import numpy as np
+
+
+def grouped_cqr_calibrate(
+    y_oof: np.ndarray,
+    q_lo_oof: np.ndarray,
+    q_hi_oof: np.ndarray,
+    groups_oof: np.ndarray,
+    q_lo_pred: np.ndarray,
+    q_md_pred: np.ndarray,
+    q_hi_pred: np.ndarray,
+    groups_pred: np.ndarray,
+    alpha: float = 0.10,
+    lower_floor: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """One-sided split-conformalized quantile calibration with non-crossing enforcement."""
+    lo_out = q_lo_pred.copy()
+    hi_out = q_hi_pred.copy()
+    q_level = 1.0 - alpha
+    for g in np.unique(groups_oof):
+        m_oof = groups_oof == g
+        m_prd = groups_pred == g
+        if not np.any(m_prd):
+            continue
+        adj_lo = np.quantile(q_lo_oof[m_oof] - y_oof[m_oof], q_level)
+        adj_hi = np.quantile(y_oof[m_oof] - q_hi_oof[m_oof], q_level)
+        lo_out[m_prd] = lo_out[m_prd] - adj_lo
+        hi_out[m_prd] = hi_out[m_prd] + adj_hi
+    if lower_floor is not None:
+        lo_out = np.maximum(lo_out, lower_floor)
+        q_md_pred = np.maximum(q_md_pred, lower_floor)
+        hi_out = np.maximum(hi_out, lower_floor)
+    lo_out = np.minimum(lo_out, q_md_pred)
+    hi_out = np.maximum(hi_out, q_md_pred)
+    return lo_out, q_md_pred, hi_out
+```
+
+
+---
+
+## 7. Landmark Sequence-to-Sequence Recognition & Edge (`TFLite`) Deployment
+
+When transcribing variable-length 2D/3D pose/hand/face landmark sequences into text/symbols under normalized edit-distance (`(N − D) / N`) and strict edge caps (e.g., **`< 40 MB` TFLite**, CPU latency):
+1. **2-Branch Region-Split CNN Frontend + Cached-RoPE `Squeezeformer`**:
+   - Prune irrelevant keypoints (keep hands, arms, lips/eyes/nose) and split into a **global all-landmarks branch + per-region branches** (`Conv2D + BN + Linear`) concatenated together.
+   - Replace relative PE with **cached RoPE** inside a `Squeezeformer` / `Conformer` encoder (`~2×` faster training, `~3×` faster TFLite inference, `−20%` params). Compare pure **2-layer Transformer decoder** (+ reversed-sequence auxiliary decoder loss) vs. **joint CTC (`0.25`) + Attention (`0.75`)** with **joint prefix-score decoding** (`CTC weight ≈ 0.3`). *(Caution: auxiliary CTC without joint decoding often hurts pure autoregressive decoders; `RNN-T` is harder to optimize under tiny edge caps.)*
+2. **Anatomical Dropout & Long Schedules**:
+   - Apply **same-subject timewise `CutMix`**, **grouped-part dropout** (zeroing `2–6` fingers or entire face/pose/hand channels over windows), warped temporal resizing, L/R flip, and decoder-input masking / random token replacement.
+   - **Never discard strong augmentations at `50–60` epochs** — heavy landmark regularization needs **`300–400` epochs** to converge!
+   - When supplemental data contains massive repetition over few unique target phrases (e.g., `50k` rows / `500` phrases), **sample `1` example per unique phrase per epoch** (or downweight `0.1` + train-only FT) to avoid decoder memorization.
+3. **Train in PyTorch `fp16` → Port to `TFLite fp16` with KV-Cache & Centroid Fallback**:
+   - **Train in native `fp16` mixed precision** before exporting `fp16` TFLite — training in `fp32` and post-converting to `fp16` can drop accuracy by **`~0.010`!** *(Note: `AWP` in `fp16` causes `NaN`s; use `fp32` for `AWP` or drop it.)*
+   - Train in PyTorch (`3–4×` faster than TF), manually port weights (or use `nobuco`) with **variable-length per-layer padding masks**, **decoder KV-cache** (`20–30%` CPU speedup), and **early stopping**.
+   - **Edit-distance centroid fallback**: Attach a confidence head predicting OOF normalized edit distance; for corrupted or ultra-short (`< 15` frames / no hands) clips, replace noisy predictions with the **empirical minimum-expected-Levenshtein dummy string** (`+0.005–0.006`).

@@ -104,3 +104,19 @@ When positives are ultra-rare (`< 0.5%`, e.g., `300–500` positives among `400k
 4. **Statistical Significance CV, Shard Bagging & Anti-Patterns**:
    - With `< 500` total positives, single-seed CV deltas are noisy—validate decisions with **multi-seed paired t-tests**, bag GBDTs across **negative shards × split seeds (`50–300+` trees/models)**, and aggressively prune zero/negative permutation-importance features.
    - **Avoid**: Hard negative mining on noisy labels, Focal/pAUC surrogate losses (standard BCE + balanced sampling usually wins), and placing `Resize` before blur/dropout augmentations (always resize right before `Normalize`).
+
+
+---
+
+## 8. Ultra-Scale Combinatorial / Molecular Screening Under Extreme OOD Shift *(When: `10M–300M` combinatorial entity rows, `<1%` positive, unseen building-block/scaffold test splits; NOT for: small-`N` i.i.d. tabular)*
+
+1. **Split ID (Shared-Component) vs. OOD (Unseen-Component) Pipelines**:
+   - Random CV is completely broken when molecules share combinatorial building blocks (a BB-ID-only MLP can score `65+` AP without inspecting structure!). Split into:
+     - **ID pipeline (shared components)**: Train on all rows, keep the **last checkpoint** (intentionally memorizing combinatorial interactions).
+     - **OOD pipeline (unseen components/scaffolds)**: Validate with **similarity-clustered balanced vertex min-`k`-cut splits** (e.g., Tanimoto `0.4–0.7` cutoffs) + **rolling multi-fold exclusive splits** (single BB-held-out folds have huge variance!).
+2. **Capacity Bottlenecks + Transductive Topological SSL Beat Giant Models**:
+   - Giant pretrained models memorize combinatorial scaffolds and collapse on unseen libraries. A **tiny bottlenecked 4-layer Transformer (`d_model=32`)** trained with **2-stage transductive SSL on `train + upsampled test` SMILES** — (1) `MLM` → (2) **predicting 2048-bit chiral `ECFP` fingerprints** (or joint `MLM + MTR` over ~`190` RDKit descriptors) — forces true chemical representation learning without label overfitting! *(Note: **predicting** fingerprints as a pretraining target beats concatenating them as inputs, which encourages shortcuts.)*
+   - Prefer **plain character-level SMILES tokenization** + `50%` SMILES re-enumeration over BPE/SentencePiece (subword merges shatter on unseen scaffolds).
+3. **Sub-Epoch Early Stopping & Extreme-Imbalance `BatchNorm`**:
+   - Large pretrained molecular Transformers (`~77M`) overfit unseen building blocks in **`< 1` epoch** on `~100M`-row screens — **validate every `0.01` epoch inside Epoch 1** and **rank-average** OOD checkpoints across seeds.
+   - For 1D-CNNs at `<1%` positive rate under ID/OOD shift, use **high `BatchNorm eps=5e-3` and low `momentum=0.2`**. Skip off-domain corpus pretraining (e.g., unrelated chemical libraries) when transductive `train + test` SSL is available.

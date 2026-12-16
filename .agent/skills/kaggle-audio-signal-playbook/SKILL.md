@@ -1,12 +1,28 @@
 ---
 name: kaggle-audio-signal-playbook
 description: >-
-  Universal competitive audio, bioacoustics, source separation, OOD speech ASR, dual-ASR fusion, and 1D-to-spectrogram signal playbook. Use when building mel-spectrogram SED pipelines, distilling audio foundation models, executing domain-shift-safe soft pseudo-labeling, separating multi-stem audio under label noise/bleeding, or fusing complementary ASR engines for spoken agents.
+  Universal competitive audio, bioacoustics, source separation, OOD speech and
+  phonetic CTC ASR, audio-LLM soups, dual-ASR fusion, and multi-channel
+  biomedical signal (EEG) playbook. Use when building spectrogram SED, audio
+  distillation, soft PL, multi-stem demixing, WER/CER/PER transcription, or
+  noisy-rater KL-divergence EEG pipelines. Do not use for 2D/3D natural/medical
+  images or tabular-only forecasting.
 ---
 
 # Competitive Audio, Speech & Source Separation Playbook
 
-A universal competitive workflow for multi-label audio, bioacoustics, and spectrogram-based signal competitions under domain shift and tight CPU inference limits. Competition-specific species lists, sites, and external corpus names remain strictly in `Handbook/multimodal/`.
+A universal competitive workflow for multi-label audio, bioacoustics, speech ASR, source separation, and physiological waveform competitions. **Load only the matching reference below** — competition-specific constants stay in `Handbook/multimodal/`. *(**Core** = `≥ 2` comps; **Specialist** = `1`-comp/niche.)*
+
+## Quick Regime Routing
+
+| Regime / Metric | Tier | Open Reference | Avoid / Caveat |
+| :--- | :---: | :--- | :--- |
+| Bioacoustics SED, KD, capped soft PL, OpenVINO CPU | Core | [`audio_distillation_pl_serving.md`](./references/audio_distillation_pl_serving.md) (§1–4) | Don't raw-average probs across KD & native |
+| OOD word ASR (`Whisper` + CTC + KenLM) | Core | [`audio_distillation_pl_serving.md`](./references/audio_distillation_pl_serving.md) (§5) | **Never average raw CTC logits** |
+| Multi-stem source separation & noisy/bleed labels | Specialist | [`source_separation_and_dual_asr.md`](./references/source_separation_and_dual_asr.md) (§1–2) | Avoid absolute PE in dual-axis T-F blocks |
+| Dual-ASR fusion for spoken tool agents | Specialist | [`source_separation_and_dual_asr.md`](./references/source_separation_and_dual_asr.md) (§3) | Verify `FP32` live vs. cached parity |
+| Audio-LLM soups & phonetic/subword CTC ASR | Core | [`source_separation_and_dual_asr.md`](./references/source_separation_and_dual_asr.md) (§4) | LoRA wins word soups, **loses** phonetic CTC; test `FP16` vs `BF16` |
+| Multi-channel EEG & noisy multi-rater `KL` div | Specialist | [`source_separation_and_dual_asr.md`](./references/source_separation_and_dual_asr.md) (§5) | **Drop per-sample/BN** on raw EEG (`+0.02` KL) |
 
 ---
 
@@ -105,5 +121,5 @@ Refer to [`references/source_separation_and_dual_asr.md`](./references/source_se
 
 ## 8. References & Case Studies
 - [Cosine Embedding Distillation, Capped Soft PL, Rank Blending, Shared-Mel OpenVINO & OOD Speech ASR](./references/audio_distillation_pl_serving.md)
-- [Audio Source Separation, Noise-Robust Training & Dual-ASR Fusion](./references/source_separation_and_dual_asr.md)
-- Case Studies: [`BirdCLEF+ 2026`](../../../Handbook/multimodal/birdclef-2026.md) · [`Bengali.AI Speech ASR`](../../../Handbook/multimodal/bengaliai-speech-asr.md) · [`SDX'23 Music Demixing`](../../../Handbook/multimodal/sound-demixing-challenge-2023.md) · [`ZAIC 2026 LifeMate`](../../../Handbook/multimodal/zaic-2026-lifemate.md)
+- [Audio Source Separation, Dual-ASR Fusion, Audio-LLM Soups, Phonetic CTC & EEG `KL`](./references/source_separation_and_dual_asr.md)
+- Case Studies: [`BirdCLEF+ 2026`](../../../Handbook/multimodal/birdclef-2026.md) · [`Bengali.AI Speech ASR`](../../../Handbook/multimodal/bengaliai-speech-asr.md) · [`SDX'23 Music Demixing`](../../../Handbook/multimodal/sound-demixing-challenge-2023.md) · [`ZAIC 2026 LifeMate`](../../../Handbook/multimodal/zaic-2026-lifemate.md) · [`On Top of Pasketti (ASR)`](../../../Handbook/multimodal/drivendata-on-top-of-pasketti.md) · [`HMS EEG`](../../../Handbook/multimodal/hms-harmful-brain-activity-classification.md)

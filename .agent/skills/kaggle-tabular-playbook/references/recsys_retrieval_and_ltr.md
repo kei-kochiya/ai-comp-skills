@@ -73,3 +73,19 @@ When the task requires compressing asynchronous **multi-table event logs** (visi
 3. **Embedding Stacking, Auxiliary Proxy Tasks & Scale Normalization**:
    - **Train an Inverted-Bottleneck ResMLP Stacker with Dense Auxiliary Proxy Tasks**: When compressing concatenated streams down to a fixed budget (e.g., `512` dims via `Linear → GELU` followed by pre-LayerNorm inverted-bottleneck residual blocks), train jointly on the known open targets **plus denser intermediate-intent proxy targets** (e.g., `cart_churn`, `cart_sku`, `cart_category` alongside `buy` targets). Dense proxy heads prevent the bottleneck from collapsing onto the few open-task labels and drive huge gains on hidden tasks.
    - **Per-Stream Normalization & Imputation Before Concatenation**: Fixed downstream MLPs are highly sensitive to mismatched feature scales. When concatenating heterogeneous vectors directly: (1) PCA-compress overly wide streams, (2) **unit $L_2$-normalize every *model-generated* user vector separately**, (3) apply **`QuantileTransformer` (uniform)** to *handcrafted numeric features*, and (4) impute missing rows with **mean imputation (not zero imputation)**.
+
+
+---
+
+## 4. Batch Impression Ranking & Future-Popularity Leakage Auditing
+
+When ranking candidate items inside timestamped impression logs with **extreme item churn / cold-start** (e.g., news feeds or ephemeral listings):
+1. **Audit Strictly Causal vs. Transductive Future-Popularity Signal Immediately**:
+   - Batch-released evaluation logs and item metadata often leak future exposure counts, viral click totals, or editor placement (`+2` to `+11.6` AUC swings — large enough to invert leaderboard rankings!).
+   - Always maintain **two parallel feature sets**: a **strictly causal** subset (`t <= t_impression`) for honest modeling diagnostics / production transfer, and (only when rules explicitly permit batch-transductive features) a separated transductive layer (e.g., same-day hourly exposure counts, candidate slate length). Never confuse transductive exposure gain with genuine personalization gain.
+2. **Listwise `QueryCrossEntropy` + Neural Interest Blending**:
+   - On single-click-per-impression lists, benchmark **`CatBoost QueryCrossEntropy`** against **`PairLogitPairwise`** and pointwise BCE (listwise `QueryCrossEntropy` frequently outperforms pairwise by `+0.005+` AUC). Use **batched ranker training** if full impression groups exceed RAM.
+   - Pair GBDT rankers with **Hierarchical User Interest / DIN** (separating long-term invariant tastes from short-term shifting intent) and **scratch-trained sequence Transformers + Round-2 pseudo-labeling** for strong ensemble lift.
+   - Skip pure item-ID collaborative filtering when candidate turnover is rapid; anchor on **freshness/timeliness**, **candidate-list length**, and **content/embedding similarity** to recent clicks.
+3. **Monitor Beyond-Accuracy Collapse**:
+   - Two models within `1` AUC point can exhibit wildly different catalog coverage (`63%` vs. `21%`) and auto-generated/low-quality item concentration (`0%` vs. `50%`). Log coverage, intralist diversity, novelty, and category mix alongside AUC — and verify synthetic/cold-start evaluation rows are never dropped by submission joins.

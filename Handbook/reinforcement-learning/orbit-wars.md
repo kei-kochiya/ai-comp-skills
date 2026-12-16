@@ -19,7 +19,7 @@
 | 🏅 **5th Place (`TonyK`)** | **Distributed IMPALA Engine** | Deep Actor-Critic Policy | ~2.5 Billion Steps<br>(Distributed actors) | • **Behavioral Cloning initialization** on top human/bot tournament replays<br>• **Asynchronous IMPALA** with V-trace off-policy corrections<br>• **Delayed moving teacher (Polyak anchor)** for policy regularization<br>• **Frozen historical opponent pool** to eliminate cyclic forgetting | 🏅 **5th Place Top 5**<br>Robust diverse counter-strategies |
 | 🏅 **6th Place (`flg`)** | **C++ Native Engine** | **2.5M Transformer**<br>with **Edge-Attention** | ~2 Billion Steps<br>(Local cluster) | • **Custom Relational Edge-Attention**: injects pairwise planet travel times, transit curves, and ownership change horizons directly into attention logits<br>• **2-Step Lookahead Rollout Search**: evaluates short rollouts during 2p inference | 🏅 **6th Place Top 10**<br>Hybrid RL + Search |
 | 🏅 **7th Place (`Audun Ljone Henriksen & Eirik Torp`)** | Structured Experimentation Harness | Hybrid Neural / Tactical Policy | Systematic ablation ladder | • **Component-Isolated Experimentation**: rigorous decomposition of tactical heuristics, search controllers, and RL modules<br>• **Local Elo Ladder**: high-confidence tracking preventing leaderboard overfitting | 🏅 **7th Place Top 10**<br>Disciplined validation |
-| 🏅 **8th Place (`Billy Bradley`)**<br>*"Ender for <$200"* | **JAX Vector Engine** | Frugal Transformer<br>with **2D RoPE** | **<$200 Compute Budget**<br>(Single GPU) | • **2D Rotary Position Embeddings (2D RoPE)** for planar orbital coordinates $(r, \theta)$<br>• **Autoregressive micro-steps** constructing multi-source launches<br>• **Precomputed reachability & ETA candidate filtering** | 🏅 **8th Place Top 10**<br>Most compute-efficient RL |
+| 🏅 **8th Place (`Billy Bradley`)**<br>*"Ender for <\$200"* | **JAX Vector Engine** | Frugal Transformer<br>with **2D RoPE** | **<\$200 Compute Budget**<br>(Single GPU) | • **2D Rotary Position Embeddings (2D RoPE)** for planar orbital coordinates $(r, \theta)$<br>• **Autoregressive micro-steps** constructing multi-source launches<br>• **Precomputed reachability & ETA candidate filtering** | 🏅 **8th Place Top 10**<br>Most compute-efficient RL |
 | 🏅 **9th Place (`Boey`)**<br>*"End-to-End JAX PPO"* | **100% Pure JAX Pipeline**<br>(`jax.jit`, `jax.vmap`) | Entity Transformer Policy | ~4 Billion Steps<br>(TPU v4 / GPU) | • **Zero CPU-GPU transfer overhead**: entire environment, observation generation, action masking, rollout, and PPO loss fused into JIT GPU kernels<br>• **"Planet Future" Projections**: turn-by-turn simulated garrison forecasts | 🏅 **9th Place Top 10**<br>Engineered feature projections |
 | 🏅 **10th Place (`Xiangyu Liu`)** | **Decoupled Strategic / Physics Engine** | **44-Planet Compact Transformer** | ~1.5 Billion Steps<br>(JAX + C++) | • **Decoupled Architecture**: `MapCache` (geometry) + `StrategicEnv` (combat/economy) + JAX PPO + C++ analytical intercept solver<br>• Compact 44-entity observation space with folded fleet dynamics | 🏅 **10th Place Top 10**<br>Open-source clean systems design |
 
@@ -490,10 +490,10 @@ The authors addressed the notorious difficulty of debugging RL policies by isola
 
 ---
 
-### 8.6 8th Place Solution (`Billy Bradley`, "Ender for <$200"): Frugal JAX RL & 2D RoPE
+### 8.6 8th Place Solution (`Billy Bradley`, "Ender for <\$200"): Frugal JAX RL & 2D RoPE
 
 **Author**: Billy Bradley | **Final Rank**: 🏅 8th Place  
-**Core Innovation**: Training an elite agent on a single GPU for under $200 using JAX, 2D Rotary Position Embeddings (2D RoPE), and autoregressive micro-steps.
+**Core Innovation**: Training an elite agent on a single GPU for under \$200 using JAX, 2D Rotary Position Embeddings (2D RoPE), and autoregressive micro-steps.
 
 #### 2D Rotary Position Embeddings (2D RoPE) for Orbital Space
 Standard transformers use learnable 1D position embeddings, which fail to capture continuous 2D planar distances and rotations. Bradley applied **2D Rotary Position Embeddings (2D RoPE)** to celestial coordinates $(r, \theta)$ or $(x, y)$:
@@ -545,7 +545,7 @@ Synthesizing all prize-winning solutions (1st through 10th place) reveals an una
 
 1. **Compute vs. Inductive Bias Tradeoff**:
    - **If you have massive compute (1st Place)**: Follow Sutton's Bitter Lesson. Scale to a 200M Transformer, train for 15B steps on Rust/Rayon vector envs, and let the model internalize physics unassisted.
-   - **If you have a modest compute budget (6th, 8th, 9th Place)**: Use domain inductive biases! Add **2D RoPE** (Bradley), **Edge-Attention** (flg), and **Planet Future Projections** (Boey) to achieve Top-10 performance on a 2.5M model for under $200.
+   - **If you have a modest compute budget (6th, 8th, 9th Place)**: Use domain inductive biases! Add **2D RoPE** (Bradley), **Edge-Attention** (flg), and **Planet Future Projections** (Boey) to achieve Top-10 performance on a 2.5M model for under \$200.
 2. **Simulation Acceleration is Mandatory**:
    - Every top-10 team rewrote the simulation environment: **Rust (1st Place)**, **JAX JIT (3rd, 8th, 9th, 10th Place)**, or **C++ (6th Place)**. Standard Python baselines are dead on arrival.
 3. **Imitation Warm-Starts Accelerate Early Elo**:

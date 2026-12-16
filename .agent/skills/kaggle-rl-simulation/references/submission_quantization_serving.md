@@ -198,3 +198,23 @@ When action execution combines **strategic target/allocation choices** with **ex
 - Let a compact neural policy (`2M–10M` params) output high-level **discrete strategic intents** (which targets to act on, relative resource budgets, periodic macro quotas).
 - Delegate exact continuous trajectory intercepts, hazard avoidance, pathfinding, and slot-priority ordering to a deterministic native C++/Rust micro-solver (`<5ms` CPU).
 - Result: orders-of-magnitude lower sample complexity, compact submission size, and deterministic collision/legality guarantees.
+
+
+---
+
+## 6. Extreme Tiny-Binary & Ultra-Low-RAM Engine Compression (`≤ 64 KiB` / `≤ 5 MiB`)
+
+When a simulation competition bundles a compiled search engine, neural evaluator, and Python launcher inside a **sub-100 KiB compressed archive** and **single-digit MiB RAM cap**:
+1. **Binary & Shared-Library Minimization**:
+   - Prefer **pure C** (or a dynamically loaded `.so` via `ctypes` sharing the Python stack) over C++ with heavy runtimes.
+   - Strip **`libm`**, **`libpthread`**, and **`libstdc++`** — audit which `.so` files are *already preloaded* in the competition container (unpreloaded `libstdc++` adds sudden RSS and startup-timeout risk).
+   - Compile with **`clang`** using `-fno-unwind-tables -fno-asynchronous-unwind-tables -fvisibility=hidden`, tagging **only non-hot setup/I/O functions** with `__attribute__((minsize, cold))` and a dedicated `.text.small` section (keeping hot search loops unthrottled while shrinking cold code).
+2. **Compression-Aware Tiny-Network Packing (Optimize *Post-LZMA* Bytes!)**:
+   - **Prune impossible/illegal input states** (zero or delete dead sparse indices) and exploit board/grid mirror symmetry via **block weight-sharing `[A B; B A]`** (`2×` smaller feature transformer).
+   - **Transpose weight matrices** before serialization so similarly scaled weights of adjacent inputs sit in contiguous byte strides for `LZMA` compression.
+   - **Per-group 8-bit codebook LUTs**: Cluster `<= 256` unique quantized 16-bit weights per input type into 8-bit indices + a tiny lookup table (beats variable-length `LEB128` varints, which disrupt byte-aligned entropy patterns).
+   - **Inner high-ratio compression**: If the host forces `.tar.gz`, embed an **`xz` (`lzma`)** or **`7z`** payload inside a **`zopfli`**-compressed archive, decompressed at startup by a `python-minifier`-shrunk wrapper *(always verify the exact decompressor binary exists in the live container!)*.
+3. **Training & Short-Time-Control (`STC`) Hygiene**:
+   - **Weak-to-strong data curriculum**: Tiny evaluators (`~64` hidden units) optimize far better when trained first on clean, smoother low-depth/mid-strength teacher data before high-strength `Q + WDL` data (with uniformized game-phase sampling and quiet-position filtering) than from scratch on ultra-sharp grandmaster/distilled nets.
+   - **Residual shrinkage onto heuristics**: When adding a tiny neural residual MLP on top of a mature hand-crafted evaluator (`HCE`), tune an explicit blend scale (`~0.5×` often adds `3×` the Elo of `1.0×`).
+   - **Never copy long-time-control pruning directly to `STC`**: Retune all search parameters and add STC-specific time/fail-high/quiescence guards, **single-threaded pondering**, and **generous RAM headroom** on hash/transposition tables (skipping a `+14` Elo table doubling if it risks `3–4%` OOM forfeit losses).

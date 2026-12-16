@@ -1,12 +1,29 @@
 ---
 name: kaggle-tabular-playbook
 description: >-
-  Standard operating procedure and battle-tested recipes for competitive tabular machine learning on Kaggle. Use when training models, engineering features, performing cross-validation, or building ensembles for tabular regression or classification challenges.
+  Universal competitive tabular ML, RecSys/LTR, survival, and ultra-scale
+  molecular screening workflow. Use for leak-free CV, data forensics, feature
+  engineering, OOF target encoding, GBDTs/tabular NNs/TFMs, session or batch
+  impression ranking, universal user profiles, calibration, stacking, or
+  OOD combinatorial screening. Do not use for raw image, audio, or open-ended
+  LLM-agent tasks.
 ---
 
-# Kaggle Tabular Competitions Playbook
+# Competitive Tabular ML Playbook
 
-A structured, universal workflow for competitive tabular machine learning across both **real-world Featured competitions** and **synthetic-generator benchmarks (e.g., Playground Series)**.
+A structured, universal workflow for competitive tabular ML across **real-world competitions** and **synthetic-generator benchmarks**. **Load only the single matching reference per phase** — never apply synthetic/Playground tricks unless EDA confirms a synthetic generator.
+
+## Quick Regime Routing
+
+| Regime / Metric | Tier | Open Reference | Avoid / Caveat |
+| :--- | :---: | :--- | :--- |
+| Standard tabular EDA, FE, OOF TE | Core | [`eda_data_forensics.md`](./references/eda_data_forensics.md) · [`feature_engineering.md`](./references/feature_engineering.md) · [`oof_target_encoding.md`](./references/oof_target_encoding.md) | Fit TE strictly inside inner folds |
+| Stacking, CIR, logit/rank blend, AUC FFT | Core | [`stacking_cir_ridge.md`](./references/stacking_cir_ridge.md) · [`logit_stacking_rank_blend.md`](./references/logit_stacking_rank_blend.md) | Strip base PP before meta-stacking |
+| Synthetic-generator tabular (`RealMLP`/TFM/GPT-2) | Specialist | [`tabular_llms_generative_transformers.md`](./references/tabular_llms_generative_transformers.md) · [`advanced_forensics_contrasts_em.md`](./references/advanced_forensics_contrasts_em.md) | Skip on real non-synthetic data |
+| Balanced Acc, survival, matchups, `k*`, `<0.2%` | Core | [`specialized_tabular_regimes.md`](./references/specialized_tabular_regimes.md) (§1–7) | Never double-correct `balanced` loss + `p/π` |
+| `100M`-row combinatorial / molecular OOD (`AP`) | Specialist | [`specialized_tabular_regimes.md`](./references/specialized_tabular_regimes.md) (§8) | Split ID vs OOD; validate every `0.01` ep on OOD |
+| Session RecSys, LTR, universal user profiles | Core | [`recsys_retrieval_and_ltr.md`](./references/recsys_retrieval_and_ltr.md) (§1–3) | Include ID-free twin for unseen items |
+| Batch impression ranking & future-pop leakage | Core | [`recsys_retrieval_and_ltr.md`](./references/recsys_retrieval_and_ltr.md) (§4) | Separate strictly causal vs. transductive features |
 
 ## Table of Contents
 1. [Core Philosophy & Phased Strategy](#1-core-philosophy--phased-strategy)
@@ -101,7 +118,7 @@ Train heterogeneous model families on the **exact same saved fold indices**:
 2. **Deep Tabular Neural Networks**:
    - **RealMLP (`pytabkit`)** (Piecewise Linear Representations + SiLU/Mish), **TabM** (batch-ensemble multi-head MLP), **FT-Transformer**, **GraphSAGE / KNN-GNN**, **DAE / Masked Density Transformer**, **DeepFM**, **ModernNCA**, **ExcelFormer**, **Trompt**.
 3. **Tabular Foundation Models, SSL & Generative Transformers**:
-   - **Full-Context Zero-Shot / Fine-Tuned TFMs**: `TabPFN`, `TabICL`, `Kumo`, `TabFM`, `Mitra` (declare high-cardinality discrete IDs as categorical; never pass cross-validated OOFs into in-context attention!).
+   - **Full-Context Zero-Shot / Fine-Tuned TFMs**: `TabPFN`, `TabICL`, `Kumo`, `TabFM`, `Mitra` (declare high-cardinality discrete IDs as categorical; never pass cross-validated OOFs into in-context attention!). Under severe binary imbalance (`~1–2%` positives), keep **all positives + `1/K` negatives across `K` disjoint bags** (e.g., `K=10`) so the in-context prompt isn't starved of positive examples.
    - **Self-Supervised Feature-Token Transformers (Universal)**: Pretrain order-free column-token transformers via Masked-Token Reconstruction + Hard-Negative Replaced-Token Detection (RTD) on `train + test` before fold fine-tuning.
    - **Generative Bayes Transformers (`Storyteller` / `AO-ARM` / `GenPure`)**: Score $P(\mathbf{x} \mid y)$ across random column permutations via `logsumexp` Bayes LLR (especially dominant on GReaT/LLM-synthesized or discrete-table regimes). See [`references/tabular_llms_generative_transformers.md`](./references/tabular_llms_generative_transformers.md).
 4. **Continuous Residual Margin Boosting (`init_score` / `base_margin`)**:
@@ -125,7 +142,7 @@ Refer to [`references/stacking_cir_ridge.md`](./references/stacking_cir_ridge.md
 1. **Diversity-First Screening**: Audit pairwise Spearman correlation $\rho$ against the current blend; prioritize orthogonal model families (e.g., neural manifolds + GBDTs + TFMs) over near-duplicate tree twins, and avoid pre-pooling diverse models into an unweighted average before stacking (**Candidate Pooling Fallacy**).
 2. **Fold Alignment & Logit-Space Stacking**:
    - Align per-fold calibration drift via fold-wise ordinal rank calibration or **label-free per-fold test-distribution logit standardization** (`scale * (z - mu_test) / sd_test`).
-   - Clip probabilities safely, map to logits $z = \text{clip}(\ln(p / (1-p)), -30, 30)$, and fit $L_2$-regularized Logistic Regression (`class_weight=None` for AUC, tight solver tolerance **`tol=1e-8`**, `max_iter=2000`) inside nested CV.
+   - Clip probabilities safely, map to logits $z = \text{clip}(\ln(p / (1-p)), -30, 30)$, and fit $L_2$-regularized Logistic Regression (`class_weight=None` for AUC, tight solver tolerance **`tol=1e-8`**, `max_iter=2000`) inside nested CV. On imbalanced high-AUC pools, all-member regularized `L2` LR frequently outperforms greedy Hill Climbing on Private LB; also test **hard-row focused stacking** (fitting the `L2` LR strictly on upper-quantile candidate rows, e.g., top `40%` capturing `~98%` of positives, then scoring all rows).
 3. **Metric-Exact Rank & Geometric Blenders (ROC-AUC)**:
    - **Percentile Rank Averaging**: Use `rankdata(p) / len(p)` when combining meta-learners operating on different probability scales.
    - **AUC-Direct FFT Blending**: Optimize the smooth all-pairs WMW sigmoid loss in $O(n + N \log N)$ via [`references/auc_direct_fft_blend.md`](./references/auc_direct_fft_blend.md).
@@ -144,8 +161,8 @@ Refer to [`references/stacking_cir_ridge.md`](./references/stacking_cir_ridge.md
 ---
 
 ## 7. References & Deep Dives
-- [Recommender Systems, Multi-Stage Retrieval, LTR & Universal Behavioral Profiles](./references/recsys_retrieval_and_ltr.md)
-- [Specialized Tabular Regimes (Balanced Acc, Imputation, Survival, Matchups, External Data, Extreme Imbalance & `k*`)](./references/specialized_tabular_regimes.md)
+- [Recommender Systems, LTR, Universal Profiles & Impression Ranking](./references/recsys_retrieval_and_ltr.md)
+- [Specialized Tabular Regimes (Balanced Acc, Imputation, Survival, Matchups, External Data, Extreme Imbalance, `k*` & OOD Molecular)](./references/specialized_tabular_regimes.md)
 - [Exploratory Data Forensics (DS & DA Playbook)](./references/eda_data_forensics.md)
 - [Feature Engineering Toolkit](./references/feature_engineering.md)
 - [Leak-Free Multi-Agg Target Encoding](./references/oof_target_encoding.md)
@@ -158,3 +175,4 @@ Refer to [`references/stacking_cir_ridge.md`](./references/stacking_cir_ridge.md
 - [Tabular LLMs, Generative Transformers & Foundation Models](./references/tabular_llms_generative_transformers.md)
 - [Advanced Forensics, Contrast Carriers & Semi-Supervised EM](./references/advanced_forensics_contrasts_em.md)
 - [Autonomous Multi-LLM Competitive Workflow](../../../Handbook/workflows/llm-agentic-kaggle-workflow.md)
+- Case Studies: see [`Handbook/tabular/`](../../../Handbook/README.md#tabular-competitions) (incl. [`Playground S6E11`](../../../Handbook/tabular/playground-s6e11-credit-card-fraud.md) · [`RecSys 2024`](../../../Handbook/tabular/recsys-challenge-2024-ebnerd.md) · [`RecSys 2025`](../../../Handbook/tabular/recsys-challenge-2025-synerise.md) · [`BELKA`](../../../Handbook/tabular/leash-belka.md) · [`OTTO`](../../../Handbook/tabular/otto-recommender-system.md) · [`CIBMTR`](../../../Handbook/tabular/cibmtr-post-hct-survival.md))

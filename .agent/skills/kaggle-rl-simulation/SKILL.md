@@ -1,6 +1,11 @@
 ---
 name: kaggle-rl-simulation
-description: Use for Kaggle game and simulation competition kickoff, heuristic/search/neural agent development, replay imitation, RL training, simulator validation and submission evaluation.
+description: >-
+  Use for competitive game and simulation competition kickoff, heuristic/search
+  or neural agent development, replay imitation (BC), RL training, Rust/C++/JAX
+  simulator validation, submission serving, and extreme tiny-binary/low-RAM
+  (sub-100 KiB / 5 MiB) compressed search engines. Do not use for static
+  supervised tabular, vision, or NLP benchmarks.
 ---
 
 # Simulation Competition Workflow
@@ -32,6 +37,7 @@ Choose an approach using the game contract, available demonstrations, measured o
 | Simple actions and informative rewards | Direct RL probe with a compact model |
 | Compact policy saturates on spatial/relational reasoning | Compare grid CNN, pooled MLP, graph/edge-attention, or entity Transformer |
 | Simulation or transfer dominates wall time | Optimize the measured bottleneck (Rust/C++/JAX); enforce replay parity gates |
+| Hard sub-100 KiB archive / single-digit MiB RAM cap | Pure C / `clang` cold-minsize, strip `libstdc++`, transpose + 8-bit LUTs, weak-to-strong curriculum (see `submission_quantization_serving.md` §6) |
 
 ## 3. Demonstration & Actor-Input Invariants
 
@@ -61,5 +67,5 @@ Choose an approach using the game contract, available demonstrations, measured o
 - [Simulator Acceleration & Parity](references/simulator_acceleration.md): Rust (PyO3/Rayon), C++, and pure-JAX vectorized environments, zero-copy pinned transfers, spatial broad-phase filtering, and automated replay parity harnesses.
 - [Neural Policy & Value Architectures](references/model_architectures.md): Entity Transformers, global scratch tokens, single-pass multi-player inference, pointer-attention & discretized logistic-mixture heads, relational edge-attention, 2D RoPE, and deterministic forward-horizon projections.
 - [RL Training Stability & League Play](references/rl_training_stability.md): Stabilized PPO, Polyak/KL teacher anchoring, anti-stall reward shaping, frozen historical pools, and adversarial league exploiters.
-- [Quantization, CPU Serving & Fallback Cascades](references/submission_quantization_serving.md): Grouped NF4-LSQ compression, streaming dequantization, dynamic int8 CPU serving, entity compaction with safety invariants, overage circuit-breakers, lookahead search, and runtime rejection/round-reset guards.
-- Case Studies: [`Kaggriculture`](../../../Handbook/reinforcement-learning/kaggriculture.md) · [`Orbit Wars`](../../../Handbook/reinforcement-learning/orbit-wars.md) · [`Maze Crawler`](../../../Handbook/reinforcement-learning/maze-crawler.md) · [`Pokémon TCG`](../../../Handbook/reinforcement-learning/pokemon-tcg-playground.md) · [`Lux AI S3`](../../../Handbook/reinforcement-learning/lux-ai-season-3.md)
+- [Quantization, CPU Serving, Fallback Cascades & Sub-100 KiB Tiny-Binary Compression](references/submission_quantization_serving.md): Grouped NF4-LSQ, streaming dequant, dynamic int8 CPU serving, overage circuit-breakers, lookahead search, and extreme `≤64 KiB` / `≤5 MiB` engine compression (§6).
+- Case Studies: [`Kaggriculture`](../../../Handbook/reinforcement-learning/kaggriculture.md) · [`Orbit Wars`](../../../Handbook/reinforcement-learning/orbit-wars.md) · [`Maze Crawler`](../../../Handbook/reinforcement-learning/maze-crawler.md) · [`Pokémon TCG`](../../../Handbook/reinforcement-learning/pokemon-tcg-playground.md) · [`Lux AI S3`](../../../Handbook/reinforcement-learning/lux-ai-season-3.md) · [`FIDE Efficient Chess`](../../../Handbook/reinforcement-learning/fide-google-efficiency-chess.md)

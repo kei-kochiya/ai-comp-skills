@@ -6,7 +6,7 @@ Across more than 10,200 competing teams, the gold medal bracket converged on a s
 
 This handbook synthesizes the post-competition writeups and code releases from the confirmed top medalists (out of 10,148 competing teams):
 - **1st Place**: Team M & M & P & Q (`msd0110`, `morim3`, `Piiiiiiiii`, `qistripute` — [Writeup](https://www.kaggle.com/competitions/kaggriculture/writeups/1st-place-solution-our-journey-to-becoming-profe): 10.2M Transformer with within-farm 2D RoPE, 50d opponent inventory estimator, LNS+DP heuristic solver, alternating BC $\leftrightarrow$ self-play PPO over 8.29M–9.04M games, and PPO-masked action corrections)
-- **2nd Place**: Victor Mercklé (`vmerckle` — [Writeup](https://www.kaggle.com/competitions/kaggriculture/writeups/trading-clutch-no-b200) & [GitHub Repo](https://github.com/vmerckle/kaggriculture): 37M Encoder-Decoder HourFormer trained in **30 RTX 5090 GPU-hours (~$10)** via 22k-game BC + 1-min MMPQ fine-tune + 2h10m hard-example PPO + Wheat Trading Clutch algorithm & 2 override rules)
+- **2nd Place**: Victor Mercklé (`vmerckle` — [Writeup](https://www.kaggle.com/competitions/kaggriculture/writeups/trading-clutch-no-b200) & [GitHub Repo](https://github.com/vmerckle/kaggriculture): 37M Encoder-Decoder HourFormer trained in **30 RTX 5090 GPU-hours (~\$10)** via 22k-game BC + 1-min MMPQ fine-tune + 2h10m hard-example PPO + Wheat Trading Clutch algorithm & 2 override rules)
 - **3rd Place**: Team DSM (`denden12`, `shimishige`, `masspeaks` — gen70 10.4M Transformer, C++/Rust engines, multi-stage post-processing)
 - **4th Place**: Team Farmcore (Iaroslav Pudovkin — pure BC, executed-action training, one-pass transformer + corrector, zero RL/search)
 - **6th Place**: Split-game BC/PPO (BC opening Days 1–11 + PPO mid/endgame Days 12–30, dual CPU/GPU leagues)
@@ -151,9 +151,9 @@ Near the deadline, replay inspection uncovered warehouse overflow losses, unsold
 
 ---
 
-### B. Victor Mercklé (`vmerckle`, 2nd Place) — 37M HourFormer in 30 GPU-Hours (~$10), Hard-Example PPO & The Wheat Trading Clutch
+### B. Victor Mercklé (`vmerckle`, 2nd Place) — 37M HourFormer in 30 GPU-Hours (~\$10), Hard-Example PPO & The Wheat Trading Clutch
 
-Victor Mercklé (`vmerckle`) finished 2nd with **~1.5k lines of plain Python/PyTorch** ([`github.com/vmerckle/kaggriculture`](https://github.com/vmerckle/kaggriculture)), training a 37M-parameter model for only **30 RTX 5090 GPU-hours (~$10)** and boosting head-to-head win rate against MMPQ from **9% to 39%** on the final day (including `58.1%` / `309–223` against MMPQ's `Final A`).
+Victor Mercklé (`vmerckle`) finished 2nd with **~1.5k lines of plain Python/PyTorch** ([`github.com/vmerckle/kaggriculture`](https://github.com/vmerckle/kaggriculture)), training a 37M-parameter model for only **30 RTX 5090 GPU-hours (~\$10)** and boosting head-to-head win rate against MMPQ from **9% to 39%** on the final day (including `58.1%` / `309–223` against MMPQ's `Final A`).
 
 #### 1. 37M-Parameter Encoder-Decoder HourFormer Architecture
 - **19M Encoder** (run 719 times/game): Reads **217 tokens** per hour (1 summary token, 200 tiles of both farms, 16 worker slots) + a learned **Team Conditioning Embedding** identifying which of 23 cloned teams to imitate.
@@ -169,8 +169,8 @@ Victor Mercklé (`vmerckle`) finished 2nd with **~1.5k lines of plain Python/PyT
    - **25% Lost-Game Replay**: `25%` of every iteration's rollout games replayed seeds lost in earlier iterations (each lost game replayed at most twice).
 
 #### 3. The "Wheat Trading Clutch" (+$700 Cash) & Two Deterministic Rules (+$600)
-- **Suppressing Cyclic Micro-Trades in RL, Unleashing at Submission**: In self-play RL, hourly wheat front-running creates toxic rock-paper-scissors cycles ($A > B > C > A$) that waste GPU updates chasing `$10` timing edges instead of growing tomatoes. Victor **actively prevented wheat trading during all RL training**, then deployed an external deterministic **Wheat Trading Clutch** algorithm *only on his final submission*, adding **+$700** and jumping win rate vs MMPQ from `9%` to `39%`.
-- **Two Post-Forward Rules (+$600)**:
+- **Suppressing Cyclic Micro-Trades in RL, Unleashing at Submission**: In self-play RL, hourly wheat front-running creates toxic rock-paper-scissors cycles ($A > B > C > A$) that waste GPU updates chasing `$10` timing edges instead of growing tomatoes. Victor **actively prevented wheat trading during all RL training**, then deployed an external deterministic **Wheat Trading Clutch** algorithm *only on his final submission*, adding **+\$700** and jumping win rate vs MMPQ from `9%` to `39%`.
+- **Two Post-Forward Rules (+\$600)**:
   1. Sell any end-of-day overflow inventory before expiry (`+$350` to `+$800`).
   2. Endgame recall: force workers to walk to the shed and sell held inventory before game end (`+$30` to `+$180`).
 - **Last-$x$-Hour Mini-Game Tree Search Debugging**: Built isolated mini-games starting from realistic states with only $x=1$ to $x \le 5$ hours remaining, where exact tree search revealed optimal endgame liquidation and immediately exposed subtle RL/execution bugs.
@@ -310,7 +310,7 @@ The following intuitive ideas were tested extensively by gold medalists and deci
 | Rank | Team / Author | Model Family | Key Innovation | Compute / Framework |
 | :---: | :--- | :--- | :--- | :--- |
 | 🥇 **1st** | **M & M & P & Q** (`msd0110`, `morim3`, `Piiiiiiiii`, `qistripute`) | 10.2M Entity Transformer | Within-farm 2D RoPE; 50d opponent inventory estimator; LNS+DP heuristic solver; alternating BC $\leftrightarrow$ PPO + PPO-masked rules | 30× A30 + 18× A100 / Rust + JAX |
-| 🥈 **2nd** | **Victor Mercklé (`vmerckle`)** | 37M Enc-Dec HourFormer | 22k-game BC + 1-min MMPQ fine-tune + 25% lost-game PPO; suppressed cyclic wheat trades in RL, added Wheat Trading Clutch at submission | **30× RTX 5090 GPU-hours (~$10)** / PyTorch |
+| 🥈 **2nd** | **Victor Mercklé (`vmerckle`)** | 37M Enc-Dec HourFormer | 22k-game BC + 1-min MMPQ fine-tune + 25% lost-game PPO; suppressed cyclic wheat trades in RL, added Wheat Trading Clutch at submission | **30× RTX 5090 GPU-hours (~\$10)** / PyTorch |
 | 🥉 **3rd** | **DSM** (`denden12`, `shimishige`, `masspeaks`) | 10.4M Transformer (gen70) | Replay BC on MMPQ; value pre-warm PPO; Rust engine (29.8k g/s); post-processing rules | JAX / C++ `kagsim` / Rust |
 | 🏅 **4th** | Farmcore | 8M Transformer | Pure BC on executed state changes; 1-pass draft + 6-layer joint corrector; checkpoint soup | 5.5 A100-hours / PyTorch |
 | 🏅 **6th** | 6th Place | Split Transformer | Split-game policy: BC Days 1–11 + PPO Days 12–30; dual CPU/GPU evaluation leagues | Dual CPU/GPU League |

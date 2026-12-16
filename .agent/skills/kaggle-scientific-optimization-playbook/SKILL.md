@@ -1,12 +1,29 @@
 ---
 name: kaggle-scientific-optimization-playbook
 description: >-
-  Universal competitive playbook for scientific ML, physics-coupled inverse problems, hierarchical ontology prediction, cross-modal image-to-signal digitization, Best-of-K 3D structure portfolios, combinatorial geometric optimization, and autonomous multi-LLM engineering factories. Use when fusing known forward physics operators with deep learning, predicting on DAG hierarchies, digitizing 1D signals from images, allocating Best-of-K candidate slots, solving 2D/3D packing or NP-hard search with GPU/SIMD relaxation, or orchestrating multi-agent optimization workflows.
+  Universal competitive playbook for scientific ML, inverse physics, 3D+T point
+  clouds, 1D vertical-column emulators, DAG ontologies, image-to-signal
+  digitization, Best-of-K 3D folding, combinatorial packing, black-box neural
+  permutation search, and multi-LLM optimization factories. Use when coupling
+  forward physics operators, directional vMF losses, exact DP/MCKP, or GPU
+  surrogate-pruned search. Do not use for standard tabular or NLP QA tasks.
 ---
 
-# Kaggle Scientific ML, Inverse Physics & Combinatorial Optimization Playbook
+# Competitive Scientific ML, Inverse Physics & Combinatorial Optimization Playbook
 
-A strictly universal, cross-competition runbook distilled from gold-medal solutions across **inverse physics & exoplanet spectroscopy**, **protein function DAG prediction**, **3D biomolecular folding**, **cross-modal image-to-signal & text-to-SVG generation**, **2D geometric packing**, **exact program compression**, and **autonomous multi-LLM optimization factories**. Competition-specific formulas and constants stay strictly in `Handbook/`.
+A strictly universal runbook for scientific ML and combinatorial optimization. **Load only the matching reference below** — competition-specific constants stay in `Handbook/`. *(**Core** = `≥ 2` comps; **Specialist** = `1`-comp/niche.)*
+
+## Quick Regime Routing
+
+| Regime / Metric | Tier | Open Reference | Avoid / Caveat |
+| :--- | :---: | :--- | :--- |
+| Inverse physics, forward operators, GLL/MAE | Core | [`physics_inverse_and_cross_modal.md`](./references/physics_inverse_and_cross_modal.md) (§1, §4) | Never run unregularized FWI or unfloored $\sigma$ |
+| Image-to-1D-signal digitization & differentiable SVG | Specialist | [`physics_inverse_and_cross_modal.md`](./references/physics_inverse_and_cross_modal.md) (§2, §4) | Never average unaligned 1D signals |
+| DAG ontologies & Best-of-K 3D folding portfolios | Core | [`physics_inverse_and_cross_modal.md`](./references/physics_inverse_and_cross_modal.md) (§3) | Never mode-average distinct 3D folds |
+| Sparse 3D+T point clouds & angular MAE (`vMF`) | Specialist | [`physics_inverse_and_cross_modal.md`](./references/physics_inverse_and_cross_modal.md) (§5.1) | Always pair `vMF` w/ direct angle loss; keep `×4096` Fourier |
+| 1D vertical-column emulators & coupled stability | Specialist | [`physics_inverse_and_cross_modal.md`](./references/physics_inverse_and_cross_modal.md) (§5.2) | Offline $R^2$ ≠ coupled online stability |
+| 2D/3D packing, collision LUTs & MCKP factories | Core | [`combinatorial_packing_and_agent_factories.md`](./references/combinatorial_packing_and_agent_factories.md) (§1–2) | Optimize strictly after compression/escaping |
+| Discrete permutation search over neural oracles | Specialist | [`combinatorial_packing_and_agent_factories.md`](./references/combinatorial_packing_and_agent_factories.md) (§3) | Use flip-free moves; re-score finalists on host `fp16` |
 
 ---
 
@@ -70,11 +87,11 @@ Refer to [`references/combinatorial_packing_and_agent_factories.md`](./reference
    - **Blank-Slate Architectural Rewrites (`10×` Gain) >> Local Pruning**: Force agents to price multiple paradigms from scratch in clean empty sandboxes when greedy refinement stalls, pair **vertical deep-thinking exploration** with **horizontal proof-verified idiom registries (`md5` + votes + `negative_knowledge.md`)**, and trigger targeted LLM hints via automated AST diagnostics.
    - **Optimize Strictly After Downstream Transforms (Compression/Escaping)**: Whenever final score depends on compressed or escaped byte length, evaluate every candidate *after* the full downstream transform (including "DRY" repetition when it shrinks entropy); solve discrete subproblems (Huffman lengths, escaped-literal LZ77) with **exact DP** and outer assignments (variable renaming) via liveness-graph Optuna → SA.
    - **Transactional Validation (`backup → validate → promote/restore`) + Fresh OOD Stress Tests**: LLM-claimed improvements fail hidden tests frequently without independent reference consensus and fresh stress generators.
-   - **Multiple-Choice Knapsack (`MCKP`) Final Assembly**: Whenever bundling $N$ independent models/tasks under a hard global Kaggle runtime cap, retain Pareto `(score, runtime)` candidates per task and solve an **exact MCKP** to maximize total score inside the runtime ceiling.
+   - **Multiple-Choice Knapsack (`MCKP`) Final Assembly**: Whenever bundling $N$ independent models/tasks under a hard global runtime cap, retain Pareto `(score, runtime)` candidates per task and solve an **exact MCKP** to maximize total score inside the runtime ceiling.
 
 ---
 
 ## 5. References & Case Studies
-- [Physics Inversion, Cross-Modal Digitization, DAG Stacking & Best-of-K Portfolios](./references/physics_inverse_and_cross_modal.md)
-- [Combinatorial Packing, Precomputed Collision LUTs & Autonomous Multi-LLM Factories](./references/combinatorial_packing_and_agent_factories.md)
-- Case Studies: [`CAFA 6`](../../../Handbook/multimodal/cafa-6-protein-function.md) · [`Stanford RNA 3D-2`](../../../Handbook/multimodal/stanford-rna-3d-folding-2.md) · [`PhysioNet ECG`](../../../Handbook/multimodal/physionet-ecg-digitization.md) · [`Yale FWI`](../../../Handbook/multimodal/yale-geophysical-waveform-inversion.md) · [`Ariel 2025`](../../../Handbook/multimodal/ariel-data-challenge-2025.md) · [`Drawing with LLMs`](../../../Handbook/multimodal/drawing-with-llms.md) · [`Santa 2025`](../../../Handbook/optimization/santa-2025-tree-packing.md) · [`Google Code Golf 2025`](../../../Handbook/optimization/google-code-golf-2025.md) · [`NeuroGolf 2026`](../../../Handbook/optimization/neurogolf-2026.md)
+- [Physics Inversion, Digitization, DAG, Best-of-K, 3D+T Point Clouds & Column Emulators](./references/physics_inverse_and_cross_modal.md)
+- [Combinatorial Packing, Multi-LLM Factories & Neural-Oracle Permutation Search](./references/combinatorial_packing_and_agent_factories.md)
+- Case Studies: [`CAFA 6`](../../../Handbook/multimodal/cafa-6-protein-function.md) · [`Stanford RNA 3D-2`](../../../Handbook/multimodal/stanford-rna-3d-folding-2.md) · [`PhysioNet ECG`](../../../Handbook/multimodal/physionet-ecg-digitization.md) · [`Yale FWI`](../../../Handbook/multimodal/yale-geophysical-waveform-inversion.md) · [`Ariel 2025`](../../../Handbook/multimodal/ariel-data-challenge-2025.md) · [`Drawing with LLMs`](../../../Handbook/multimodal/drawing-with-llms.md) · [`IceCube`](../../../Handbook/multimodal/icecube-neutrinos-in-deep-ice.md) · [`LEAP ClimSim`](../../../Handbook/multimodal/leap-atmospheric-physics-ai-climsim.md) · [`Santa 2024`](../../../Handbook/optimization/santa-2024.md) · [`Santa 2025`](../../../Handbook/optimization/santa-2025-tree-packing.md) · [`Google Code Golf 2025`](../../../Handbook/optimization/google-code-golf-2025.md) · [`NeuroGolf 2026`](../../../Handbook/optimization/neurogolf-2026.md)

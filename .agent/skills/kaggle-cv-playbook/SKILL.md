@@ -1,12 +1,32 @@
 ---
 name: kaggle-cv-playbook
 description: >-
-  Universal competitive computer vision workflow for image regression, classification, detection, segmentation, and visual forensics on Kaggle. Use when designing CV splits, choosing vision foundation backbones (DINOv3/ConvNeXt), preserving aspect ratios, handling domain shift with TTT/SSA, building dual-threshold empty-mask gates, or deciding between end-to-end DL and structured detection+matching pipelines.
+  Universal competitive computer vision workflow: image regression, detection,
+  instance/semantic segmentation, geospatial/EO (SAR/optical), video copy and
+  action spotting, 6-DoF relative pose, 3D volumetric/partial-label medical
+  imaging, tracking, topology, and visual forensics. Use when designing grouped
+  CV, choosing vision backbones, handling domain shift (TTT/SSA), or aligning
+  detection/mask post-processing to the metric. Do not use for tabular-only or
+  1D waveform/audio/EEG tasks.
 ---
 
-# Kaggle Computer Vision Competitions Playbook
+# Competitive Computer Vision Playbook
 
-A universal, cross-competition runbook distilled from gold-medal CV solutions across image regression, instance/semantic segmentation, and visual forensics. Competition-specific constants and dataset quirks remain strictly in `Handbook/cv/`.
+A universal, cross-competition runbook distilled from gold-medal CV solutions. **Load only the single matching reference below** — competition-specific constants stay in `Handbook/cv/`. *(Tiers: **Core** = verified across `≥ 2` competitions; **Specialist** = single-comp/niche regime, verify strictly on CV.)*
+
+## Quick Regime Routing
+
+| Regime / Metric | Tier | Open Reference | Avoid / Caveat |
+| :--- | :---: | :--- | :--- |
+| Dense regression/seg, aspect ratio, small-`N` ViT | Core | [`dense_foundation_backbones.md`](./references/dense_foundation_backbones.md) | Don't full-FT `7B` backbones on `< 5k` imgs |
+| Domain shift, TTT/SSA, copy-move, empty-mask gate | Core | [`domain_shift_ttt_and_gating.md`](./references/domain_shift_ttt_and_gating.md) | Don't reuse original labels on edited imgs |
+| Open-set re-ID, 2D small-obj video, instance seg | Core | [`metric_learning_and_2d_detection.md`](./references/metric_learning_and_2d_detection.md) | Skip `QE/DBA` on open-set long-tail re-ID |
+| 3D medical/cryo-ET, 3D+T tracking, topology, SfM | Core | [`volumetric_3d_medical_and_tracking.md`](./references/volumetric_3d_medical_and_tracking.md) (§1–4) | Don't average raw 3D motion vectors over TTA |
+| Partial-label + VRAM/runtime-capped 3D CT | Specialist | [`volumetric_3d_medical_and_tracking.md`](./references/volumetric_3d_medical_and_tracking.md) (§5) | Lesion PL hurts; keep PL to organs |
+| Geospatial/EO (SAR+optical, stripped CRS, `PQ`/`mAP`) | Core | [`geospatial_video_and_pose.md`](./references/geospatial_video_and_pose.md) (§1) | GBDT FP filter helps `PQ`/`F1`, **hurts `mAP`** |
+| Video copy detection & segment alignment ($\mu$AP) | Specialist | [`geospatial_video_and_pose.md`](./references/geospatial_video_and_pose.md) (§2) | Random vector alone collides w/ positives at `0` |
+| Few-category 6-DoF relative pose & CPU detection | Specialist | [`geospatial_video_and_pose.md`](./references/geospatial_video_and_pose.md) (§3) | End-to-end CNNs overfit `~15` object types |
+| Long-form video action spotting (`< 0.5 s` mAP) | Specialist | [`geospatial_video_and_pose.md`](./references/geospatial_video_and_pose.md) (§4) | Skip RGB & PL at tight `0.15 s` tolerance |
 
 ---
 
@@ -95,6 +115,7 @@ Refer to [`references/volumetric_3d_medical_and_tracking.md`](./references/volum
 - **Blindly Enabling TTA**: Flip/crop TTA can hurt calibrated regression metrics ($R^2$, RMSE) under shift—always ablate TTA per task.
 - **Unverified Auxiliary Metadata Losses**: Train-only metadata auxiliary heads often dilute visual capacity and degrade primary target generalization; verify strictly via grouped CV.
 - **Hand-Cleaning Suspected Noisy Train Labels**: If the test set shares the same annotation noise process, removing "noisy" train rows inflates CV while hurting Private LB.
+- **Hard GBDT/Classifier False-Positive Pruning Under `mAP` (or `F5`)**: Stage-2 FP filters boost `PQ`/`F1` (where extra FPs hurt directly) but **degrade `mAP`** by dropping true positives — keep ultra-low confidence thresholds (`0.001–0.05`) + `soft_nms`/WBF instead.
 - **Single-Split Public LB Over-Selection**: When Public/Private domain shift exists, prefer multi-seed / multi-backbone SWA ensembles over the highest single Public-LB checkpoint.
 
 ---
@@ -103,5 +124,6 @@ Refer to [`references/volumetric_3d_medical_and_tracking.md`](./references/volum
 - [Dense Foundation Backbones, Patch Heads & Training Discipline](./references/dense_foundation_backbones.md)
 - [Domain Shift Validation, TTT/SSA, Dual-Threshold Gating & Matching Pipelines](./references/domain_shift_ttt_and_gating.md)
 - [Open-Set Metric Learning, 2D Small-Object Detection & 2D Instance Segmentation](./references/metric_learning_and_2d_detection.md)
-- [3D Volumetric, Medical Imaging, Tracking & Topology](./references/volumetric_3d_medical_and_tracking.md)
-- Case Studies: [`CSIRO Biomass`](../../../Handbook/cv/csiro-image2biomass.md) · [`Recod.ai Forgery`](../../../Handbook/cv/recodai-scientific-image-forgery.md) · [`RSNA Knee`](../../../Handbook/cv/rsna-knee-abnormality.md) · [`Biohub Cell Tracking`](../../../Handbook/cv/biohub-cell-tracking.md) · [`Vesuvius Surface`](../../../Handbook/cv/vesuvius-surface-detection.md) · [`RSNA Aneurysm`](../../../Handbook/cv/rsna-intracranial-aneurysm.md) · [`BYU Flagellar Motors`](../../../Handbook/cv/byu-flagellar-motors.md) · [`CZII CryoET`](../../../Handbook/cv/czii-cryoet-object-identification.md) · [`IMC 2025`](../../../Handbook/cv/image-matching-challenge-2025.md) · [`Happywhale`](../../../Handbook/cv/happy-whale-and-dolphin.md) · [`HuBMAP Vasculature`](../../../Handbook/cv/hubmap-human-vasculature.md) · [`Great Barrier Reef`](../../../Handbook/cv/great-barrier-reef-detection.md)
+- [3D Volumetric, Medical Imaging, Partial-Label, Tracking & Topology](./references/volumetric_3d_medical_and_tracking.md)
+- [Geospatial/EO, Video Copy Detection, 6-DoF Pose & Video Action Spotting](./references/geospatial_video_and_pose.md)
+- Case Studies: [`CSIRO Biomass`](../../../Handbook/cv/csiro-image2biomass.md) · [`Recod.ai Forgery`](../../../Handbook/cv/recodai-scientific-image-forgery.md) · [`RSNA Knee`](../../../Handbook/cv/rsna-knee-abnormality.md) · [`Biohub Cell Tracking`](../../../Handbook/cv/biohub-cell-tracking.md) · [`Vesuvius Surface`](../../../Handbook/cv/vesuvius-surface-detection.md) · [`RSNA Aneurysm`](../../../Handbook/cv/rsna-intracranial-aneurysm.md) · [`BYU Flagellar Motors`](../../../Handbook/cv/byu-flagellar-motors.md) · [`CZII CryoET`](../../../Handbook/cv/czii-cryoet-object-identification.md) · [`IMC 2025`](../../../Handbook/cv/image-matching-challenge-2025.md) · [`Happywhale`](../../../Handbook/cv/happy-whale-and-dolphin.md) · [`HuBMAP Vasculature`](../../../Handbook/cv/hubmap-human-vasculature.md) · [`Great Barrier Reef`](../../../Handbook/cv/great-barrier-reef-detection.md) · [`MICCAI FLARE 2023`](../../../Handbook/cv/miccai-flare-2023.md) · [`Meta VSC22`](../../../Handbook/cv/meta-video-similarity-challenge.md) · [`Pose Bowl`](../../../Handbook/cv/drivendata-pose-bowl-spacecraft.md) · [`The BioMassters`](../../../Handbook/cv/drivendata-the-biomassters.md) · [`Kelp Wanted`](../../../Handbook/cv/drivendata-kelp-wanted.md) · [`Solafune Tree Canopy`](../../../Handbook/cv/solafune-tree-canopy-detection.md) · [`Solafune Field Area`](../../../Handbook/cv/solafune-field-area-segmentation.md) · [`DFL Bundesliga`](../../../Handbook/cv/dfl-bundesliga-data-shootout.md)

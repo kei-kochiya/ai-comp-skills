@@ -41,9 +41,29 @@ Battle-tested patterns proven across multi-agent tabular & 400-task neural-circu
    - Structure every task/experiment as a self-contained transactional bundle (`generator.py`, `notes.md`, `artifact`) wrapped in **`backup → static_lint → stress_validate → promote_or_restore`** so unattended multi-day runs accumulate **zero regressions**.
    - **Never trust local provided samples alone** (LLM-claimed gains frequently fail hidden edge cases ~70% of the time!). Validate against independent reference solvers + thousands of fresh synthetic stress inputs + static graph/schema linters.
 4. **Global Runtime Assembly via Multiple-Choice Knapsack (MCKP)**:
-   - Whenever final scoring evaluates a bundle of $M$ tasks/models under a hard global Kaggle wall-clock budget $T_{\max}$, archive multiple Pareto-optimal `(score_{i,k}, runtime_{i,k})` candidates per task $i$ and solve the exact **MCKP**:
+   - Whenever final scoring evaluates a bundle of $M$ tasks/models under a hard global wall-clock budget $T_{\max}$, archive multiple Pareto-optimal `(score_{i,k}, runtime_{i,k})` candidates per task $i$ and solve the exact **MCKP**:
      $$\max \sum_{i=1}^M \sum_{k} s_{i,k} x_{i,k} \quad \text{s.t.} \quad \sum_k x_{i,k} = 1\;\forall i,\quad \sum_{i,k} t_{i,k} x_{i,k} \le T_{\max} - T_{\text{margin}}$$
    - Guarantees maximum leaderboard score with zero timeout disqualifications.
 5. **Downstream-Cost-Aware Compression & Exact Subproblem DP**:
    - Never optimize raw code/artifact size when the grader scores **post-compression / escaped byte length**—score every LLM sample, fuzzer edit, and rewrite *after* final compression (preferring "DRY" repetition and uniform symbol tables when they shrink compressed entropy).
    - Replace noisy GA/SA on structured discrete subproblems (optimal Huffman code lengths, escaped-literal LZ77 parsing) with **exact Dynamic Programming**, reserving 2-stage **liveness-graph Optuna → Simulated Annealing** for non-separable outer variable naming, and trigger targeted LLM exploration via **AST rule prompts + empty-sandbox blank-slate restarts**.
+
+
+---
+
+## 3. Discrete Permutation Optimization Over Expensive Neural Oracles
+
+When searching over large discrete permutations ($N!$ up to $100!$) whose objective requires calling a slow multi-billion-parameter causal LLM or neural oracle (e.g., minimizing sequence perplexity):
+1. **Online-Trained Tiny Neural Surrogate Pruner (`>10×` Exact-Eval Reduction)**:
+   - Evaluating the full oracle on every neighbor of a `k`-opt sweep wastes `>90%` of GPU time on bad moves. Train a **tiny `~1M`-parameter surrogate NN *online* on the search trajectory's `(candidate, exact_score)` stream** to rank/filter neighbors, calling the full oracle on **`< 1/10`** of proposals.
+2. **ILS + Depth-Bounded Threshold DFS & Asymmetric Flip-Free Neighborhoods**:
+   - **Causal objectives are NOT reversal-symmetric**: Unlike Euclidean TSP, reversing a contiguous slice scrambles left-to-right semantics. Restrict moves to **flip-free asymmetric neighborhoods**: single-item delete-insert, contiguous phrase/block delete-insert, **double-bridge swap**, and ATSP **`double root and stem`**.
+   - **Depth-bounded threshold DFS**: Return immediately on strict improvement; recurse into neighbors satisfying `score < best_score * tau(depth)` (e.g., `1.1` at shallow depth, tightening to `1.0` deeper), capped by node count, wrapped inside **Iterated Local Search (ILS)** kicks (random swaps or removing a contiguous segment and reinserting each token randomly) or **beam-search delete-and-reinsert**.
+   - **Adaptive-weight multi-operator SA & global `best + M` threshold**: Maintain multiplicative selection weights over `12–15` move operators (`1.2×` on new best, `0.9–1.0×` on miss), or run **multi-point parallel search** keeping every candidate below `best + M` (replacing pruned paths via crossover with `best`).
+3. **Mitigate Early-Token Prefix Bias & Structural Space Factorization**:
+   - In causal models, greedy search neglects early prefix tokens because single-step edits shift every downstream token's conditioning. Counter with **position-normalized discounted perplexity** (dividing logits by running mean per position) and explicit **prefix-restricted sweeps**.
+   - Inspect top-scoring candidates for **emergent non-human structure** (e.g., partitioning `function` vs. `content` tokens, or two alphabetically sorted blocks) to factor $N!$ into $N_1! + N_2!$ — **never lock human-intuitive phrases**, which frequently block the true neural optimum.
+4. **Batched GPU Oracle Hygiene & `fp16` Hardware-Parity Verification**:
+   - Maximize GPU utilization (`~95–98%`) with **`use_cache=False`**, **`padding_side="right"`**, masking `pad_token_id` to `CrossEntropyLoss.ignore_index`, and memoize `(sequence → exact_score)` in a global dictionary.
+   - **Re-score all near-tied finalists on the exact host GPU & batch size**: Different GPU architectures (e.g., T4 vs. RTX 4090) and `batch_size > 1` vs. `1` cause **`fp16` rounding flips** that invert close optima.
+   - **Skip**: Differentiable Sinkhorn continuous relaxations, pairwise bigram ATSP approximations (ignore higher-order context), pure GAs without semantics-preserving crossover, and loose-bound Branch-and-Bound.

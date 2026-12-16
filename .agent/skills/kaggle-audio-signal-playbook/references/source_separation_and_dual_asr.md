@@ -85,3 +85,51 @@ def quantile_truncated_mse(
    - **Context-Aware N-Best Rewriter (Early Fusion)**: Emit `top-K` (`K ≈ 8`) beams from a fine-tuned RNN-T (augmented with synthetic TTS audio), pass `N-best + conversation context` into a lightweight LoRA rewriter (sharing the same LLM base as the agent!). **Always append the original raw ASR spans** alongside the rewritten text so downstream reasoning can recover from over-correction.
 3. **Cached-vs-Live Deterministic ASR Parity**:
    - Never assume cached validation transcripts match live Docker audio! Lower-precision GPU autoregressive decoders (`bf16`/`fp16` with TF32) can silently flip rare proper nouns across runs/environments and break exact-argument tasks. Pin **`FP32`**, `torch.use_deterministic_algorithms(True)`, disable `allow_tf32`, fix `CUBLAS_WORKSPACE_CONFIG=:4096:8`, use greedy `num_beams=1, do_sample=False`, and diff live-container transcripts verbatim against cached validation transcripts before trusting scores.
+
+
+---
+
+## 4. Audio-LLM LoRA Model Soups & Phonetic/Subword CTC Ensembling
+
+### 4.1 Specialized Audio-LLM Word ASR Under Tight GPU-Hour Caps
+When decoding `100k–250k+` utterances in `~2 h` via vLLM/batched inference:
+1. **Two-Stage LoRA Adapter → Full-Model Weight Soup (`1×` Inference Cost)**:
+   - Score training transcripts with an auxiliary fast ASR model and construct **stratum-specific (e.g., age-bucket) CER/WER-filtered subsets** (over-aggressive clean-only filtering hurts noisy robustness; zero filtering leaves label garbage).
+   - **Stage 1**: Average `~3` LoRA checkpoints within each run and merge into the base audio-LLM.
+   - **Stage 2**: Average merged full weights across `4–18` diverse filtered-subset/seed runs to capture multi-model gains (and big noisy-WER drops) at **single-model inference latency**!
+   - Also test **continued SFT at ultra-low LR (`~1e-6`)** and a **frozen-pretrained KL anchor** (`kl_alpha: 0.5 → 0.0` cosine) to protect noisy/OOD robustness during full fine-tuning.
+2. **Serving & Data Hygiene**:
+   - Split ultra-long clips (`>30–45 s`) into chunks (or route only `>30 s` audio to VAD fallback) with **duration-adaptive `max_new_tokens`**.
+   - **Caution with duration-sorting under vLLM**: Sorting strictly by length groups the longest clips into one batch and can trigger mid-run OOM unless gated by `max_batch_duration`.
+   - **Verify random noise aug strictly**: Naive additive random noise often **hurts both clean and noisy WER** when it mismatches real room/classroom acoustics.
+
+### 4.2 Small-Vocab Phonetic / Subword CTC ASR (Full-FT, Precision & Reranking)
+1. **Group CV Strictly by Speaker (`child_id` / `speaker_id`)**: Random splits leak speaker acoustics and wildly overstate gains; `StratifiedGroupKFold(speaker_id)` tracks Private LB tightly.
+2. **Full Fine-Tuning & `FP16 + GradScaler` vs. `BF16`**:
+   - Unlike word-level audio-LLMs (where LoRA souping excels), adapting an SSL speech encoder to a **brand-new phonetic/small-symbol CTC head** requires **full fine-tuning** (LoRA loses `~0.02` PER).
+   - **Critical precision audit**: On SSL CTC encoders, benchmark **`FP16 + GradScaler` vs. `BF16`** — `BF16`'s lower mantissa precision can degrade CTC blank/token alignment by **up to `~0.03` PER**!
+3. **Top-3 High-Leverage Training Tricks**:
+   - **Concat Mix (`max_mix=4–8`)**: Concatenate short clips and target sequences (bounded by `audio_sec * label_units <= budget`, balancing in-domain vs. external corpora `50/50`) — frequently the single largest augmentation (`~−0.010` CER).
+   - **4-Way CR-CTC Consistency + Dual-Backbone Hybrid**: Pair `CTCLoss(reduction="sum")` with multi-view KL consistency regularization (`~−0.015` CER); when fusing two SSL encoders, concatenate hidden states with **stochastic backbone drop** during training.
+   - **Dual-Head Phonetic + Word-BPE CTC**: Attach an auxiliary **Word-BPE** CTC head (`weight ≈ 0.3`) for lexical regularization (beats dual *character* heads).
+4. **Cross-Family Ensembling (Never Average Raw CTC Logits!)**:
+   - Raw CTC logit averaging fails badly (`+0.10` PER) due to frame-alignment & blank calibration mismatches.
+   - **Tier 1 (Strongest)**: Generate **top-`K` (`K=10`) N-best hypotheses** per model across orthogonal families (e.g., TDT/Conformer + SSL CTC), **cross-score every candidate with every model's CTC log-prob**, add pairwise edit-distance consensus + audio stats, and select via a **5-fold GBDT ranker (`CatBoost YetiRankPairwise`)** (beats pure MBR by `~0.004+` CER).
+   - **Tier 2 (Training-Free)**: Per-model **MBR (`beam=50`)** → **char-level ROVER** (medoid backbone → edit-distance alignment → weighted char voting + strict-majority insertion), optionally boosting encoder-decoder models on short utterances (`len <= 10`). Note: ROVER/MBR only shines with **cross-family diversity**, and **KenLM** n-gram fusion on phonetic sequences can gain `−0.04` locally with **`0.00` LB gain** (always verify on unseen speakers!).
+
+
+---
+
+## 5. Multi-Channel Biomedical Time-Series (EEG) & Noisy Multi-Rater `KL` Divergence
+
+When classifying physiological waveforms into **multi-rater soft vote distributions** under **KL divergence** where training mixes noisy low-vote rows (`1–9` raters) + shift duplicates while test is strictly high-vote (`>= 10`):
+1. **Deduplicated Subject-Grouped High-Vote CV & 2-Stage Vote Curricula**:
+   - Deduplicate shift-augmented/overlapping segments sharing identical labels back to unique anchor IDs, group strictly by **`subject/patient_id`**, and **validate exclusively on high-vote anchors (`>= 10` raters)**.
+   - **Pre-normalization additive vote smoothing**: Add a tiny constant (e.g., `+0.02`) to each raw vote count ***before* normalizing to probabilities** — automatically regularizes noisy `1–3`-vote labels far more strongly than clean `15`-vote labels!
+   - **2-stage training**: Pretrain on `> 1` vote (dropping single-rater `vote = 1`, weighting loss by `voters_num / K` or decaying low-vote weights over epochs) → fine-tune strictly on high-vote rows (`>= 6–10`) at `0.1×` LR. (Note: raw 1D models often tolerate low-vote data better than 2D spectrogram CNNs; **avoid pseudo-labeling** on noisy vote distributions.)
+2. **Preserve Absolute Physical Amplitude & Anatomical Symmetry**:
+   - **Drop per-sample and batch normalization on raw waveforms**: Z-scoring erases absolute voltage amplitude separating flat background from acute events (`~+0.02` worse KL!). Use **fixed physical clipping & scaling** (e.g., `clip(-A, A) / S`).
+   - **Anatomically paired L/R channel ordering + L/R mirror augmentation**: Place mirrored Left and Right hemisphere bipolar pairs adjacent in the stacked image/tensor so 2D/3D CNN kernels directly detect lateralized asymmetry (`~−0.02` KL).
+3. **Orthogonal 1D / 2D / 3D Representations & `entmax` Post-Processing**:
+   - Blend **Superlet** scalograms (beats standard STFT) + full-band **CWT** (`0.5–40 Hz`, don't clip fast spikes at `20 Hz`!) + **zoomed scored-center MelSpecs** + **3D-CNN (`x3d`)** over `(channel, freq, time)` + **raw waveform reshaped into 2D** + **1D-CNN + `Squeezeformer`**.
+   - **Replace `softmax` with slightly sparse `entmax` (`α ≈ 1.03`) at inference**: Under `KL(p || q)`, trimming tiny probability leakage onto zero-vote classes yields clean `~−0.004` KL gains on both CV and Private LB without extreme `log(0)` explosions (always verify `α` on high-vote OOF!).

@@ -76,3 +76,19 @@ For sparse 3D point/keypoint localization under recall-heavy $F_\beta$ (e.g., $F
    - **Keep Unscored Distractors & Multi-Reconstruction Variants**: Supervise unscored look-alike classes as auxiliary channels to curb hard false positives, and train across all provided reconstruction filters (even if test uses only one) as physics-grounded noise augmentation.
    - **Penultimate Stride-2 Heads & Shrunk Target Spheres**: Truncating U-Nets at the penultimate stride-2 feature map (single-pixel weighted CE) or shrinking target sphere masks to `0.33×–0.5×` physical radius prevents touching-object merges while cutting inference time `50%`.
    - **Rank/Quantile Histogram Matching & Non-Saturating Losses**: When blending incompatible 3D score maps (e.g., anchor-free OD classmaps + segmentation maps), match per-class empirical voxel quantiles before averaging; avoid standard Dice/Tversky (0/1 probability saturation kills recall-heavy $F_4$ calibration—use weighted CE/BCE, balanced pos/neg MSE, or `FocalTversky++` + **logit-space averaging**); infer on larger patches than training crops with pre-compiled TensorRT and **Model Soups**.
+
+
+---
+
+## 5. Partial-Label & Runtime/VRAM-Capped 3D Segmentation
+
+When a 3D volumetric benchmark mixes **partially labeled** scans (different subsets of classes annotated per scan) with **unlabeled** scans under tight per-case runtime and VRAM-time AUC limits (e.g., `<= 15 s/case`, `<= 4 GB` VRAM):
+1. **Homogeneous Batching + Max-Pooling Unlabeled Channels Into Background**:
+   - Never treat unannotated foreground organs as background in standard CE/Dice. Group training scans by their annotated class signature, sample homogeneous batches proportionally, and **merge all unlabeled foreground output channels into the background channel via `max`-pooling** inside the loss so correctly predicting an unannotated structure receives zero penalty.
+2. **Decouple Large-Structure vs. Small/Heterogeneous-Lesion Models**:
+   - After a fast low-res Stage-1 binary ROI crop, train **separate Stage-2 3D models at distinct target voxel spacings** (or pair a sliding-window organ model with a lightweight whole-volume lesion model) rather than forcing noisy small-lesion gradients to distort clean organ representations.
+3. **Asymmetric Pseudo-Labeling Rule (Organs vs. Lesions) & Context-Aware CutMix**:
+   - **Organ pseudo-labeling** reliably boosts accuracy and supports **large-to-small multi-stage distillation** (heavy teacher → pseudo-label partial/unlabeled scans → compact student for Docker speed).
+   - **Heterogeneous pan-lesion pseudo-labeling often hurts** during iterative self-training because noisy masks amplify false positives/negatives. Prefer uncertainty filtering, **Mean Teacher EMA**, and **context-aware CutMix** (pasting lesions *together with surrounding anatomical context* into lesion-unlabeled scans).
+4. **GPU-Side Resampling & Multithreaded I/O Overlap**:
+   - In standard 3D segmentation pipelines, CPU resampling (`scipy.ndimage` / SimpleITK) frequently dominates latency. Move final logit/mask interpolation back to native spacing **onto the GPU**, and overlap model loading / next-case preprocessing on background CPU threads.
