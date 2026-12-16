@@ -1,12 +1,12 @@
 ---
 name: kaggle-competition-distiller
 description: >-
-  Standard operating procedure to analyze, reverse-engineer, and distill winning Kaggle competition solutions and notebooks into structured handbook documentation and universal reusable agent skills. Use whenever adding a new competition to the repository or extracting competitive machine learning takeaways.
+  Standard operating procedure to analyze, reverse-engineer, and distill winning AI competition solutions (Kaggle, AIcrowd, ACM RecSys, Codabench, DrivenData, Zalo AI, KDD/NeurIPS/CVPR/ISMIR workshops, and other quantitative platforms) into structured handbook documentation and universal reusable agent skills. Use whenever adding a new competition to the repository or extracting competitive machine learning takeaways.
 ---
 
-# Kaggle Competition Distiller Runbook
+# AI Competition Distiller Runbook
 
-This skill outlines the exact workflow for an AI agent to ingest completed Kaggle competitions (writeup discussions, leaderboards, notebooks, repositories) and distill them into `Handbook/` and `.agent/skills/`.
+This skill outlines the exact workflow for an AI agent to ingest completed AI/ML competitions across platforms (writeups, papers, leaderboards, posters, notebooks, repositories) and distill them into `Handbook/` and `.agent/skills/`.
 
 ---
 

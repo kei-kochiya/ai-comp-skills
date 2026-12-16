@@ -1,10 +1,10 @@
 ---
 name: kaggle-audio-signal-playbook
 description: >-
-  Universal competitive audio, bioacoustics, and 1D-to-spectrogram signal classification playbook for Kaggle. Use when building mel-spectrogram SED pipelines, distilling audio foundation models (Perch/AudioProtoPNet) into fast CNNs, executing domain-shift-safe iterative soft pseudo-labeling on unlabeled field recordings, rank-blending miscalibrated families, or compiling shared-spectrogram OpenVINO/ONNX CPU pipelines.
+  Universal competitive audio, bioacoustics, source separation, OOD speech ASR, dual-ASR fusion, and 1D-to-spectrogram signal playbook. Use when building mel-spectrogram SED pipelines, distilling audio foundation models, executing domain-shift-safe soft pseudo-labeling, separating multi-stem audio under label noise/bleeding, or fusing complementary ASR engines for spoken agents.
 ---
 
-# Kaggle Audio & Signal Classification Playbook
+# Competitive Audio, Speech & Source Separation Playbook
 
 A universal competitive workflow for multi-label audio, bioacoustics, and spectrogram-based signal competitions under domain shift and tight CPU inference limits. Competition-specific species lists, sites, and external corpus names remain strictly in `Handbook/multimodal/`.
 
@@ -83,15 +83,27 @@ When the task is sequence-to-sequence speech transcription (`WER`/`CER`) under r
 
 ---
 
-## 6. Universal Audio Anti-Patterns
+## 6. Phase 6: Audio Source Separation, Noise-Robust Training & Dual-ASR Fusion
+
+Refer to [`references/source_separation_and_dual_asr.md`](./references/source_separation_and_dual_asr.md) for implementations and details:
+1. **Band-Split Dual-Axis RoPE Transformers & Fast ResUNets**: Use unequal non-overlapping subbands + alternating Time/Subband Transformers with **separate RoPE encoders** (never absolute PE, which collapses SDR by `3–4+ dB` across repeated transposed attention!), **FP32 `STFT`/`iSTFT`** inside FP16 AMP, and multi-resolution complex STFT + waveform MAE loss. For fast inference, pair with `TFC-TDF-ResUNet` (`InstanceNorm + GELU`, waveform L2, input skip-connection, train `6 s` → infer `24–48 s` overlap-add). Use FIFO loudness-gated (`> -50 dB`) remix pools, **phase-inversion TTA (`+x` / `-x`)**, high overlap (`50–95%`), cascaded residual subtraction, and **per-stem independent ensemble weights**.
+2. **Noise- & Bleed-Robust Waveform Separation**: Match loss-quantile truncation to corruption physics — per-`(batch, stem)` (`q ∈ [0.33, 0.50)`) for sparse loud label noise vs. fine-grained `(batch, time)` (`q ≈ 0.90–0.95`) for continuous quiet bleeding. Purge noisy stems via **iterative single-stem energy-ratio filtering with an OOD pitch/tempo shift at filter time** (breaks training-set memorization; **filter > redistribute**!), and combine with Mixture Consistency, MixIT, and Mean Teacher EMA. Do not validate on corrupted labels.
+3. **Complementary Dual-ASR Fusion & Parity**: Run an **oracle per-utterance min-WER check** before discarding a weaker secondary ASR (often complements native RNN-T on code-switched foreign words and proper names). Pair CPU ONNX RNN-T (multi-seed weight soup + contextual hotwords) with GPU Whisper using **agreement-or-dual Levenshtein rendering** (late fusion) or **N-best context rewriter + raw spans** (early fusion). Pin **`FP32` + deterministic algorithms + TF32 off** and diff live-container transcripts against cached validation transcripts to eliminate precision drift.
+
+---
+
+## 7. Universal Audio Anti-Patterns
 
 - **Heavy Vision Transformers (`ViT`, `ConvNeXt-Large`, `PaSST`) under tight CPU caps**: Poor accuracy-per-CPU-second compared to OpenVINO-compiled `EffNetV2-S`, `ECA-NFNet-L0`, `RegNetY`, `SEResNeXt26`.
 - **Unfiltered massive external audio dumps**: Domain/microphone mismatch and unverified taxonomy synonyms silently corrupt calibration; audit label joins and cap per-class external volume.
 - **Applying identical post-processing blindly across all model families**: Tune smoothing and calibration separately per model family on target-domain CV.
 - **Unconditional neural speech enhancement/denoising (`DeepFilterNet`, `CleanUNet`)**: Frequently distorts human speech phonemes and degrades ASR WER unless gated conditionally.
+- **Absolute PE in dual-axis T-F Transformers & redistributing noisy stem bleed**: Causes massive SDR collapse and injects round-1 separation artifacts.
+- **Assuming cached ASR transcripts match live BF16/FP16 container decoding**: Always verify verbatim transcript parity in `FP32` deterministic mode.
 
 ---
 
-## 7. References & Case Studies
+## 8. References & Case Studies
 - [Cosine Embedding Distillation, Capped Soft PL, Rank Blending, Shared-Mel OpenVINO & OOD Speech ASR](./references/audio_distillation_pl_serving.md)
-- Case Studies: [`BirdCLEF+ 2026`](../../../Handbook/multimodal/birdclef-2026.md) · [`Bengali.AI Speech ASR`](../../../Handbook/multimodal/bengaliai-speech-asr.md)
+- [Audio Source Separation, Noise-Robust Training & Dual-ASR Fusion](./references/source_separation_and_dual_asr.md)
+- Case Studies: [`BirdCLEF+ 2026`](../../../Handbook/multimodal/birdclef-2026.md) · [`Bengali.AI Speech ASR`](../../../Handbook/multimodal/bengaliai-speech-asr.md) · [`SDX'23 Music Demixing`](../../../Handbook/multimodal/sound-demixing-challenge-2023.md) · [`ZAIC 2026 LifeMate`](../../../Handbook/multimodal/zaic-2026-lifemate.md)

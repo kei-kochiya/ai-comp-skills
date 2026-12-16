@@ -1,4 +1,4 @@
-# Autonomous Multi-LLM Competitive Kaggle Workflow
+# Autonomous Multi-LLM Competitive AI Workflow
 
 A domain-neutral engineering runbook for orchestrating frontier coding agents across competitive ML campaigns—synthesizing battle-tested practices from the **KGMON Playbook** (1st Place [S6E3](../tabular/playground-s6e3-customer-churn.md), 2nd Place [S6E5](../tabular/playground-s6e5-f1-pit-stops.md)), **Multi-Leg Agent Relays** (1st Place [S6E9](../tabular/playground-s6e9-will-buy-ev.md)), **Cross-Family Independent Auditing** (6th Place [S6E9](../tabular/playground-s6e9-will-buy-ev.md)), **Dual-Agent `/goal` Loops** (4th Place [S6E10](../tabular/playground-s6e10-airline-satisfaction.md)), and **Autonomous Optimization Factories** (1st & 7th Place [NeuroGolf 2026](../optimization/neurogolf-2026.md)).
 
@@ -71,6 +71,14 @@ For multi-day or multi-agent campaigns, prevent context decay and duplicated wor
 - **`progress.md` / `local_leaderboard.md`**: Append-only ledger recording `[model_id, family, cv_score, fold_scores, stack_delta, runtime, artifact_paths]`.
 - **`discoveries.md` & `closed_ideas.md`**: Verified forensics facts vs. rejected recipes (including *why* and under what budget they failed).
 
+### 4.1 Atomic Code-Data-Checkpoint Handoff & Run Fingerprinting (Team Sprints)
+When teammates hand off runs asynchronously across machines (e.g., one finishes training, pushes, and sleeps; the next pulls and resumes immediately):
+- **One folder per experiment + Git-hook S3/object-store sync**: Commit only file paths and SHA-256 checksums inside Git; attach a **pre-push Git hook** that uploads multi-GB data/checkpoints declared by the experiment and **aborts the push immediately if any upload fails** (preventing teammates from pulling code whose referenced checkpoint/data does not yet exist). On pull, hydrate the exact checksum-pinned artifact version for that commit.
+- **Hard vs. soft run fingerprinting**: Hash every training-defining invariant (`data_sha256`, `eval_sha256`, effective `rows_per_update`, `lr`, `seed`, `r/alpha/target`, `loss_weights`, `sampler`, `init_adapter_sha256`) into a **hard fingerprint** (blocks unsafe auto-resume if changed), separated from a **soft fingerprint** (`world`, `grad_accum`, `eval_every`, `grad_ckpt`) that may change when resuming on different hardware.
+- **Complete-checkpoint detection**: Only auto-resume from a checkpoint directory containing the weights *plus* all trailing metadata (`trainer_state.json`, `optimizer.pt`, `scheduler.pt`), silently skipping incomplete folders left by preemption or credit/time kills.
+- **Cached-vs-live container parity & whole-unit fallback tests**: Always re-run the frozen offline submission container end-to-end on raw inputs and diff intermediate artifacts (transcripts, parsed tables, tool outputs) against cached validation runs. Test preprocessing/runtime error fallbacks by failing **an entire evaluation entity/unit**, not just a single corrupt file inside a working entity.
+- **Batch-by-batch coding-agent synthesis refinement**: When building large synthetic/CoT training sets, run generation in discrete batches (`Batch 1 → Batch 2 → …`); between batches, have a coding agent inspect every failed/rejected example and patch prompts/rules before launching the next batch.
+
 ---
 
 ## 5. Eight Pre-Submission Operational Guardrails
@@ -131,3 +139,4 @@ Report concrete findings with exact file paths and line numbers; do not modify f
 - **Tabular Multi-LLM Scaling & KGMON Playbook**: [Playground S6E3 (1st Place, 850 models)](../tabular/playground-s6e3-customer-churn.md) · [Playground S6E5 (2nd Place Codex YOLO, 219 models)](../tabular/playground-s6e5-f1-pit-stops.md)
 - **Multi-Leg Relays, Dual-Agent Auditors & `/goal` Loops**: [Playground S6E9 (1st & 6th Place)](../tabular/playground-s6e9-will-buy-ev.md) · [Playground S6E10 (1st & 4th Place)](../tabular/playground-s6e10-airline-satisfaction.md)
 - **Agentic RL & Exact Optimization Factories**: [Orbit Wars (1st Place Codex RL)](../reinforcement-learning/orbit-wars.md) · [NeuroGolf 2026 (1st & 7th Place Multi-Agent Factories)](../optimization/neurogolf-2026.md)
+- **Team Handoff, Harness Telemetry & Batch CoT Factories**: [ZAIC 2026 LifeMate (1st Place, 1-Push S3 Handoff & 110 PRs)](../multimodal/zaic-2026-lifemate.md) · [ZAIC 2026 DataMate (1st & 2nd Place Harness Engineering)](../nlp/zaic-2026-datamate.md)

@@ -1,12 +1,12 @@
 ---
 name: kaggle-llm-reasoning-playbook
 description: >-
-  Universal competitive LLM inference, test-time compute scaling, tool-integrated reasoning (TIR), serving optimization, and statistical validation playbook for Kaggle NLP, math, and reasoning code competitions. Use when serving large open LLMs under fixed GPU/time caps, designing Python tool sandboxes, allocating per-problem time budgets, aggregating parallel rollouts, or avoiding small-benchmark overfitting.
+  Universal competitive LLM inference, agentic harness engineering, test-time compute scaling, tool-integrated reasoning (TIR), multimodal RAG abstention, serving optimization, and statistical validation playbook for NLP, math, agent, and reasoning code competitions. Use when serving large open LLMs under fixed GPU/time caps, designing sandboxed tool-use harnesses, allocating per-problem time budgets, aggregating parallel rollouts with abstention, or training compact CoT tool-using agents.
 ---
 
-# Kaggle LLM & Reasoning Competitions Playbook
+# Competitive LLM, Agentic Harness & Reasoning Playbook
 
-A universal systems-and-inference runbook for code competitions running open-weight LLMs under strict GPU memory and wall-clock limits. Competition-specific prompts and benchmark IDs remain strictly in `Handbook/nlp/`.
+A universal systems, harness, and post-training runbook for competitions running open-weight LLMs/VLMs under strict GPU memory, parameter, and wall-clock limits. Competition-specific prompts, scores, and benchmark IDs remain strictly in `Handbook/nlp/` and `Handbook/multimodal/`.
 
 ---
 
@@ -87,7 +87,20 @@ Refer to [`references/llm_posttraining_classification_and_mt.md`](./references/l
 
 ---
 
-## 7. References & Case Studies
+## 7. Phase 6: Agentic Harness Engineering, Asymmetric Abstention & Spoken Tool Agents
+
+Refer to [`references/agentic_harness_and_tool_agents.md`](./references/agentic_harness_and_tool_agents.md) for full reusable recipes and code:
+1. **Fixed-Budget Optimization Law ($\bar{n} \approx R T_{\text{budget}} / (N \bar{L})$)**: Benchmark the strongest eligible **unmodified** base model inside a clean harness before SFT/RFT on a weaker base.
+2. **Lossless Preprocessing & Disk Catalogs**: Build Parquet tables + `catalog.md` (with row-granularity & repeated-total Structure Cards) concurrently while the model server loads. **Never bake rulebook/counting logic into preprocessing code** — quarantine summary rows into `__excluded` and keep raw values side by side with `__number`/`__date`/`__filled`/duplicate flags.
+3. **Minimal Persistent Sandbox & Prefix-Cache Loops**: Prefer **1 persistent stateful code kernel** (unprivileged sandbox, `/data` read-only, no network) + typed `submit_answer`, fenced by per-call timeout, `RLIMIT_AS`, separate embedded-SQL `memory_limit` + temp-dir cap, and an outer RSS watchdog. Fix silent inclusive-date `<= "YYYY-MM-DD"` midnight bugs inside the sandbox, avoid over-clipping tool output (`12k–20k` chars), count tokens with the actual `tokenizer.json`, keep tool schemas (`tool_choice: none`) during compaction to preserve host-RAM KV prefix caches, guard streaming n-gram loop aborts with `</think>`, and test fallbacks with the **entire entity failing**.
+4. **Serving Throughput & Determinism**: Profile `cuBLAS` `torch._scaled_mm` FP8 GEMM + fused epilogue vs. CUTLASS on short-wide decode shapes, keep hybrid recurrent/DeltaNet states in **`FP32`**, screen aggressive quantizations (`FP4` vs. `FP8`) via greedy flip-rate proxy, use **function-preserving initialization** (`conv=I`, zero successor codebook) + frozen-backbone warmup for speculative drafters, and isolate voting sampling behind per-attempt headers/seeds.
+5. **Anytime SPRT Voting, Disagreement Auditing & MM-RAG Refusal**: Under `(+1, -1, 0)` penalties ($\text{answer} \iff p_i > 0.5$), run **coverage-first** scheduling with continuous submission rewrites, **SPRT lead-by-2 stopping** (and **blind Pass-3 tie-breaks** — never an arbiter reading both answers!), and audit attempt disagreements as a **label-free structural-bug detector**. For learned multimodal RAG refusal, use model-relative self-answerability, **on-policy self-consistent SFT** (with swept refusal ratio) or complementary **DPO (conservative) + GRPO (proactive)**, **domain-level abstention blocking**, and caution against strict auto-judge vs. human-eval shifts and small-val checkpoint-subset overfitting.
+6. **Compact CoT Factories, Per-Part SFT & Exact LoRA Merging**: For compact (`≤ 4B`) noisy-input tool agents, prefer **late Fusion-in-Thought** (agree→1 transcript, disagree→both labelled) or N-best rewriter + raw spans; synthesize compact CoTs with a **blind teacher** + deterministic gates + redraw cap + batch-by-batch coding-agent prompt refinement + multi-agent unseen-app consensus; include **linear-attention projections** in hybrid LoRA targets; train with **per-part weighted SFT loss** (`think > 0` invariant, `decide`/`name`/`args` up-weighted); apply **inference-time budget forcing**; and combine conflicting-tier adapters via **exact rank-concatenated LoRA merging** (zero cross terms, zero extra latency).
+
+---
+
+## 8. References & Case Studies
 - [vLLM Serving, Persistent TIR Pools, Time Budgeting & Consensus Voting](./references/vllm_tir_budgeting_and_voting.md)
 - [LLM Post-Training, Classification, Reward Modeling, Extraction & MT](./references/llm_posttraining_classification_and_mt.md)
-- Case Studies: [`AIMO3`](../../../Handbook/nlp/aimo-progress-prize-3.md) · [`Nemotron Reasoning`](../../../Handbook/nlp/nvidia-nemotron-reasoning.md) · [`ARC Prize 2025`](../../../Handbook/nlp/arc-prize-2025.md) · [`Konwinski Prize`](../../../Handbook/nlp/konwinski-prize.md) · [`AI Agent Security`](../../../Handbook/nlp/ai-agent-security-tool-attacks.md) · [`Deep Past Akkadian MT`](../../../Handbook/nlp/deep-past-akkadian-mt.md) · [`Jigsaw Agile Rules`](../../../Handbook/nlp/jigsaw-agile-community-rules.md) · [`MAP Math`](../../../Handbook/nlp/map-student-math-misunderstandings.md) · [`Eedi Misconceptions`](../../../Handbook/nlp/eedi-mining-misconceptions.md) · [`Make Data Count`](../../../Handbook/nlp/make-data-count-references.md) · [`WSDM Cup Arena`](../../../Handbook/nlp/wsdm-cup-multilingual-chatbot-arena.md)
+- [Agentic Harness Engineering, Tool-Use Agents & Asymmetric Abstention](./references/agentic_harness_and_tool_agents.md)
+- Case Studies: [`AIMO3`](../../../Handbook/nlp/aimo-progress-prize-3.md) · [`Nemotron Reasoning`](../../../Handbook/nlp/nvidia-nemotron-reasoning.md) · [`ARC Prize 2025`](../../../Handbook/nlp/arc-prize-2025.md) · [`Konwinski Prize`](../../../Handbook/nlp/konwinski-prize.md) · [`AI Agent Security`](../../../Handbook/nlp/ai-agent-security-tool-attacks.md) · [`ZAIC 2026 DataMate`](../../../Handbook/nlp/zaic-2026-datamate.md) · [`ZAIC 2026 LifeMate`](../../../Handbook/multimodal/zaic-2026-lifemate.md) · [`KDD Cup 2025 CRAG-MM`](../../../Handbook/nlp/kdd-cup-2025-crag-mm.md) · [`Deep Past Akkadian MT`](../../../Handbook/nlp/deep-past-akkadian-mt.md) · [`Jigsaw Agile Rules`](../../../Handbook/nlp/jigsaw-agile-community-rules.md) · [`MAP Math`](../../../Handbook/nlp/map-student-math-misunderstandings.md) · [`Eedi Misconceptions`](../../../Handbook/nlp/eedi-mining-misconceptions.md) · [`Make Data Count`](../../../Handbook/nlp/make-data-count-references.md) · [`WSDM Cup Arena`](../../../Handbook/nlp/wsdm-cup-multilingual-chatbot-arena.md)

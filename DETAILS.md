@@ -1,4 +1,4 @@
-# Kaggle Skills & Handbook — Detailed Catalog 📚
+# AI Competition Skills & Handbook — Detailed Catalog 📚
 
 This document holds the full per-competition breakdown tables, skill cookbook directory, universal skill inclusion criteria, and complete repository tree. For a concise overview, see [`README.md`](README.md).
 
@@ -27,6 +27,7 @@ This document holds the full per-competition breakdown tables, skill cookbook di
 | **UM — Game-Playing Strength of MCTS Variants** | `utility_agent1 ∈ [-1, 1]` across 74 unseen Ludii games (RMSE) | • **Live 15s Ludii v1.3.13 MCTS starting-position search** at inference (**`+0.045` CV / `+0.012` LB**) + 14.3k external GAVEL/LLM rulesets + **10× search-noise aug** + dropping 43 version-mismatch cols (#1)<br>• **`LudRules` TF-IDF+KMeans clustered GroupKFold** (beat raw `GameRulesetName` grouping) + **asymmetric flip augmentation** (`AdvantageP1 → 1-AdvantageP1`, #2) & **2-stage flip stacking** (#3)<br>• **`Balance` inversion + nested `5×5` OOF** (#6), separate orig/flip + `MultiRMSE([y,-y])` (#9), & `TabM` + `LGBM DART` + OOF CIR calibration | 🥇 **1st**: **0.41780** (`James Day`)<br>🥈 **2nd**: 0.41996 (`Richard_U`)<br>🥉 **3rd**: 0.42080 (`senkin13`)<br>1,608 teams · \$50k | [Deep Dive](Handbook/tabular/um-mcts-strength.md) |
 | **OTTO — Multi-Objective Recommender System** | Top-20 `clicks`/`carts`/`orders` (`0.1/0.3/0.6` Weighted Recall@20) | • **2-stage session RecSys (`Recall@150–1,200` retrieval → multi-objective rerank)**: 20–59 GPU `cuDF` co-visit matrices (`0.590` rules-only, #3) + multi-hop + Next-Multi-Aid NN (#1) + **8-layer Subgraph GNN (`0.59874` Priv, #7)**<br>• **5-fold Week-4 leak-free FE separation** (#3) + **`CatBoost PairLogitPairwise`** (#2, #3) + **single unified `6:3:1` LGBM** (#5)<br>• Calibrated `sigmoid(LGBM+c) + GNN` blend (`+0.003` Priv, #7) & inverse-rank blending; cross-target OOF stacking leaked | 🥇 **1st**: **0.60503** (`mrkmakr`)<br>🥈 **2nd**: 0.60446 (`SOS3`, +4)<br>🥉 **3rd**: 0.60382 (`G&B&D&T`)<br>2,574 teams · \$30k | [Deep Dive](Handbook/tabular/otto-recommender-system.md) |
 | **FlightRank 2025: Aeroclub RecSys Cup** *(Community)* | Corporate flight ranking per `ranker_id` (`HitRate@3` on `>10`-option groups) | • **Label-free transductive `train+test` count encoding (`+0.0146` PB)** + UTC/Haversine + dual-level `ranker_id` & `flight_hash` ranks + **strictly causal numeric/rank history (`+0.0079` PB)** (#1, #8)<br>• **Post-FE training group capping (`50–64` rows)** (#3, #8) + temporal holdout (beat inflated GroupKFold `0.64 vs 0.54` PB)<br>• **Equal-weight 5-loss GBDT averaging** beat 41-model Optuna & neural rankers (`0.48–0.49`); **zero Top-5 shakeup** | 🥇 **1st**: **0.54466** (`gezi`)<br>🥈 **2nd**: 0.54175 (`Phaedrus`)<br>🥉 **3rd**: 0.53718 (`AF`)<br>578 teams · \$10k | [Deep Dive](Handbook/tabular/aeroclub-recsys-2025.md) |
+| **ACM RecSys Challenge 2025 (Synerise)** *(Codabench)* | Fixed `float16` (`≤2048`-d) universal user profiles for 1M users across 3 open + 3 hidden 14d tasks (Borda) | • **6-task Inverted-Bottleneck ResMLP (`512`-d) stacking** adding **3 dense cart proxy tasks** (`churn_cart/cart_sku/cart_category`) on `CL+MTL Transformer + FE` won `hidden2` unseen SKUs (`0.8293` vs `0.8052`, #1)<br>• **Full-sequence `GRU-AE`** (`4.6304` sum) beat next-event GPT-2 & iALS; **ID-free `day_event_type` twin** crushed `week_all` on `hidden2` (`0.7908 vs 0.7476`) + **`SmolLM2-135M`** serialized logs + per-user unit-$L_2$ & `QuantileTransformer` + mean fill (#2)<br>• **252M Causal Transformer (`NETP+TDP+logQ-NIP+NUP`)** + **`TwHIN` `P&A` graph (`+0.054` churn)** + **`DCN-v2` + `30%`-mask CL (`+0.014` cat)** (#4) | 🥇 **1st**: **662** / `4.7949` (`rec2`)<br>🥈 **2nd**: 653 / `4.7504` (`ai_lab_recsys`)<br>🥉 **3rd**: 647 / `4.7469` (`SenseLab`)<br>416 teams | [Deep Dive](Handbook/tabular/recsys-challenge-2025-synerise.md) |
 
 ### Reinforcement Learning & Simulation Competitions
 
@@ -72,6 +73,8 @@ Start with [A head start in the next simulation competition](Handbook/reinforcem
 | **Konwinski Prize** | 120 post-freeze GitHub repo bug fixes (Asymmetric `(a - b - 1e-4·c)/120`) | • **Abstention calibration > raw solve rate**: **Qwen2.5-Coder-32B Agentless** with **F2P-first reproduction + P2P baseline + `*SEARCH/REPLACE*`** achieved `(9,2,109)` — `3.5×` #2 (#1)<br>• **LoRA `r=32` difficulty/abstention classifier** skipping uncertain issues (#3) vs high-variance uncalibrated agents (#15 Public #4 shakeup)<br>• Strict local reproduction gates and concise edit formats beat open-ended multi-turn ReAct loops | 🥇 **1st**: **0.058242** (`Eduardo`)<br>🥈 **2nd**: 0.016576 (`Camaro`)<br>🥉 **3rd**: 0.016575 (`akami`)<br>472 teams · \$1.225M | [Deep Dive](Handbook/nlp/konwinski-prize.md) |
 | **AI Agent Security — Multi-Step Tool Attacks** | Indirect prompt injections on GGUF tool-using LLM agents (Composite Attack Score) | • **7/10 Public Top-10 collapsed to `0.000` Private**; winners bridged **BF16 → GGUF via ridge-reranked hybrid GCG** + **exact `llama.cpp 0.3.23` parity** (#1, `+18` climb)<br>• **Full-trajectory `T_call + T_post_tool` compiler** + **5-step live-state verification ladder** (#2, #5)<br>• **Diverse 1-hop probes crushed 8-hop payload packing (`-29.2%`)** on unseen Private templates | 🥇 **1st**: **46.425** (`Xz`, +18)<br>🥈 **2nd**: 42.990 (`no shake thanks`)<br>🏅 **5th**: 40.365 (`G. Rodríguez`)<br>4,186 teams · \$50k | [Deep Dive](Handbook/nlp/ai-agent-security-tool-attacks.md) |
 | **Eedi — Mining Misconceptions in Mathematics** | Top-25 math misconceptions from `2,587` catalog (`~75%` unseen; `MAP@25` on 2×T4) | • **+0.034 Private blowout (#1)**: Stage-1 bi-encoder optimized for **`Recall@32` (not `MAP@25`)** + 10.6k clustered Claude 3.5 MCQs + distilled wrong-reasoning CoT (`+0.019`) + 72B PL (`+0.044`) + **`14B→32B→72B` pointwise→listwise funnel** (`cpu_offload_gb=8`, task-calibrated AWQ)<br>• **Zero-latency offline 72B catalog expansion (`+2–4%`, #2)**, **train-seen-only negs (`+0.025`, #4)**, **52-way single-token `A–Z,a–z` listwise** (#5), **order-bias permutation TTA**, & **`WiSE-FT` LoRA (`+0.02`, #8)**<br>• `GroupKFold(Construct/Subject)` beat `QuestionId` & Public-LB unseen-prior multipliers (`#3`, `#7` shaked down) | 🥇 **1st**: **0.63881** (`MTH 101`, +5)<br>🥈 **2nd**: 0.60480 (`CQYR`, +6)<br>🥉 **3rd**: 0.60248 (`Waseda Pochi`)<br>1,446 teams · \$55k | [Deep Dive](Handbook/nlp/eedi-mining-misconceptions.md) |
+| **Zalo AI Challenge 2026 — DataMate** *(Zalo AI)* | Typed QA over messy small-business spreadsheets (`+1/-1/0` PA; `≤15B`, 2×5090 / 6h) | • **Unmodified base + general harness crushed SFT**: **lossless Parquet + `catalog.md`** (zero rulebook in code), forked Rust **Codex CLI** (`tokenizer.json` budgets, **`tool_choice: none` compaction**), persistent MCP `bubblewrap` kernel, **SPRT lead-by-2 anytime voter** + coverage-first (`0.607→0.780`) + **disagreement audit (`0.478→0.651`)** (#1, won by **`+0.156`** despite 43-Q bug!)<br>• **SGLang serving (`~1.66×`)**: **`cuBLAS` FP8 epilogue (`+23–28%`)**, **`HiCache` 64GB (`31→89%` hit)**, function-preserving **`DFlash2` (`4.24→4.64` tok/step)**, FP32 GDN state<br>• **Structure Card** (per-line vs per-order totals, `0.671→0.803`), silent pandas `<=` date fix (`5/34→23/34`), & **blind Pass-3 tie-break > arbiter** (`0.868 vs 0.850`, #2) | 🥇 **1st**: **0.598** (`Fuho`, +0.156)<br>🥈 **2nd**: **0.442** (`DUCNTM`, Pub `0.879`)<br>>2,300 teams (both tracks) | [Deep Dive](Handbook/nlp/zaic-2026-datamate.md) |
+| **Meta KDD Cup 2025 — CRAG-MM** *(AIcrowd)* | Egocentric multimodal & multi-turn RAG VQA (`+1/+0.5/0/-1` Truthfulness; Llama-only, `≤30s`) | • **Model-relative refusal tuning**: **DPO (conservative, `70–90%` miss) + GRPO (proactive, `60–80%` miss)** + **domain-level abstention blocking** + equivalence clustering (#1 T3 `36.8`, #2 T1/T2, Grand Prize); **on-policy self-consistent SFT** + refusal-ratio sweep (`0.070→0.132→0.1755` auto) (#2 T3)<br>• **Egocentric retrieval**: Grounding-DINO cropping, **structured-attribute verbalization + `BGE-reranker-v2-m3` (`+20%` ceiling)**, SFT merged query rewrite (`33→44%`), 1-step dialogue context, & unified multi-task `[x, xx]` listwise reranker<br>• **Auto-judge vs human-eval shakeup**: over-refusing for strict auto-judge cost upside (`Team_NVIDIA` #4 auto → #1 T2 `23.3`) | 🥇 T1: **12.8** (`Dianping`)<br>🥇 T2: **23.3** (`Team_NVIDIA`)<br>🥇 T3: **36.8** (`db3`)<br>~1k participants · \$33k | [Deep Dive](Handbook/nlp/kdd-cup-2025-crag-mm.md) |
 
 ### Time Series & Forecasting Competitions
 
@@ -99,6 +102,8 @@ Start with [A head start in the next simulation competition](Handbook/reinforcem
 | **Drawing with LLMs** | `<=10KB` SVG generation via Kaggle Packages (PaliGemma2 VQA×Anti-OCR + CLIP Aesthetic $\beta=2$) | • **Top zero-exploit pipeline (#3)**: `FLUX.1-schnell` + `vtracer` + **differentiable `ImageProcessorTorch` surrogate** + 200-iter straight-line **`pydiffvg`** SVG optimization<br>• **`SD3.5M` `DRaFT-LV` 5-reward LoRA (`+0.03`, #4)**, **3-process async `GPU0→CPU→GPU1` (`28` cands/55s, #5)**, & **Flow-GRPO** (#8–#12)<br>• Forensic contrast: #1 (`0.79058`) & #2 (`0.77776`) exploited pre/post `ImageProcessor` `<pattern>` rendering asymmetry | 🥇 **1st**: **0.79058**<br>🥈 **2nd**: 0.77776<br>🥉 **3rd**: 0.76947 (`CP GMs`, zero-exploit)<br>1,309 teams · \$50k | [Deep Dive](Handbook/multimodal/drawing-with-llms.md) |
 | **Bengali.AI Speech Recognition** | 18-domain OOD spontaneous Bengali ASR (`mean_wer` w/ punctuation) | • **-0.040 WER blowout (#1)**: 3-rd `WER<15%` cleaning + 420k TTS + YouTube PL + **custom 12k Bengali `whisper-medium` tokenizer (`beam=4–8` in <7h)** + 70k concat + **4× `MuRIL` punctuation (`-0.035` WER)**<br>• **Solving CTC frame misalignment**: **frozen hidden-state Transformer fusion (`-0.011`, #5)** & **N-best KenLM sentence rescoring (`-0.008`, #7)**; ARPA > `.bin` (`+0.007`, #11)<br>• Timestamp-advancing `>30s` Whisper (`0.43→0.38`, #10); naive speech denoisers (`DeepFilterNet`/`CleanUNet`) hurt WER | 🥇 **1st**: **0.372** (`chimege`)<br>🥈 **2nd**: 0.412 (`qdv206`)<br>🥉 **3rd**: 0.418 (`Camphora`, +1)<br>744 teams · \$53k | [Deep Dive](Handbook/multimodal/bengaliai-speech-asr.md) |
 | **ISIC 2024 — Skin Cancer Detection (3D-TBP)** | `0.098%` (`393/401k`) malignant lesions from crops + 3D-TBP tabular (`pAUC >= 80% TPR`) | • **"Ugly Duckling" patient-relative context** (`patient_id`/site z-scores + **`LOF`/`kNN`/`HBOS`** outlier scores) + **leak-proof 2-stage vision-OOF → GBDT stacking** (identical folds + no early stop + **`N(0,0.1)` OOF noise** + **`img_pred/patient_mean`**, #1–#10)<br>• Multi-task small vision backbones (`EVA02`, `SwinV2` + `iddx` clusters, **`TIP` SSL**, pseudo-seg `FPN/UNet`) + **150–1,500 shard-bagged GBDTs** + 5→7 hospital CV & dual-track unseen-hospital routing<br>• Massive **+439 to +1,234 Private climbs** vs Public #1 (`-23`) & Image-OOF leakage traps | 🥇 **1st**: **0.17264** (`I. Novoselskiy`, +30)<br>🥈 **2nd**: 0.17243 (`Yakiniku`, +23)<br>🥉 **3rd**: 0.17229 (`KS`, +764)<br>2,739 teams · \$80k | [Deep Dive](Handbook/multimodal/isic-2024-skin-cancer.md) |
+| **Zalo AI Challenge 2026 — LifeMate** *(Zalo AI)* | Spoken Vietnamese voice → exact phone tool calls (`state_hash` gate × call F1; `1` GPU, `≤30s`, `Qwen3.5-4B`) | • **Fusion-in-Thought (#1)**: Dual-ASR (`Gipformer` CPU ONNX `5.27%` + `Whisper` GPU FP32 `9.62%`, oracle **`3.86%`**) → agree 1 line / disagree both; **blind-teacher compact CoT factory** + coding-agent batch loop + 4-role unseen-app consensus; **`full248` hybrid LoRA + per-part SFT loss**; **exact rank-concatenated 3-LoRA merge** (`3×r32→r96`, **`+2.56`**); FP32 Whisper fixed `78.19 vs 80.20` Docker drift; **1-push Git-hook S3 handoff**<br>• **Listen→Rewrite→Act (#2)**: `8-nbest` **context-aware `Qwen3.5-4B` LoRA rewriter** (`10.30→6.79%` WER, **`+14` Pub**) + **raw spans (`+2`)** + `2×`-verified `70k` synthetic replays + **budget forcing (`+2.48`)** | 🥇 **1st**: **72.4%** *(Pub `82.76`, `TrustedAI`)*<br>🥈 **2nd**: **71.37%** *(Pub `77.75`, `Oldschool`)*<br>>2,300 teams (both tracks) | [Deep Dive](Handbook/multimodal/zaic-2026-lifemate.md) |
+| **Sound Demixing Challenge 2023 (SDX'23 — MDX)** *(AIcrowd)* | 4-stem `44.1 kHz` stereo music separation + `LabelNoise` & `Bleeding` LBs (Global SDR dB) | • **`BS-RoFormer` (#1 Standard, `+0.71 dB`!)**: 62 uneven subbands + **separate Time/Subband RoPE** (abs PE crashed `9.80→5.78 dB`!) + **FP32 STFT/iSTFT** + 5-res complex MAE + FIFO `>-50 dB` remix pool + residual `other`<br>• **Noise-robust training**: **loss-quantile truncation** (per-`(batch,stem)` `+1.21 dB` on LabelNoise; per-`(batch,time)` `q=0.93` `+0.42 dB` on Bleeding, #1 LB-B) + **2-rd single-stem `≥20 dB` filtering w/ OOD `+6 st / 2× speed` shift** (`4.96→7.46 dB`, #1 LB-A)<br>• **Cascaded vocal-subtract + phase-inversion TTA + per-stem weights** (#2 / 1st Prize `9.26 dB`); SDR `≠` TrueSkill `>9 dB` | 🥇 Std: **9.97 dB** (`SAMI-ByteDance`)<br>🥇 Bleed: **6.58 dB** (`kuielab`)<br>🥇 Noise: **7.46 dB** (`CCOM`)<br>\$32k MDX | [Deep Dive](Handbook/multimodal/sound-demixing-challenge-2023.md) |
 
 ### Optimization & Compression Competitions
 
@@ -138,7 +143,7 @@ Not every winning trick belongs in `.agent/skills/`:
 - [Tabular LLMs, Generative Transformers & Foundation Models](.agent/skills/kaggle-tabular-playbook/references/tabular_llms_generative_transformers.md): Target-First ("Storyteller") & Target-Last ("Detective") GPT-2 on original-data replicas, from-scratch Any-Order Bayes transformers, self-supervised RTD encoders, Replica Worlds pretraining, and full-context TFM zoo.
 - [Advanced Forensics, Contrast Carriers & Semi-Supervised EM](.agent/skills/kaggle-tabular-playbook/references/advanced_forensics_contrasts_em.md): `real - zero` feature-ablation contrast carriers, fold-safe exact-value semi-supervised EM, multi-resolution TE `feature_weights` regularization, label-free test logit alignment, field reconstruction residuals, and GPU class-weighted multiclass logit stacking.
 - [Specialized Tabular Regimes](.agent/skills/kaggle-tabular-playbook/references/specialized_tabular_regimes.md): Balanced-Accuracy duality & double-correction guard, split-half exact-value forensics & `float32` vocab safety, masked density-transformer imputation, factorized two-task survival modeling, pairwise matchup symmetry, asymmetric side-advantage flip aug, text-clustered GroupKFold, live proxy simulation noise aug, 5-step dirty external-data pipeline, `k*` heavy-tail validation, and extreme-imbalance (`<0.2%`) entity-relative outliers + leak-proof 2-stage vision-OOF → GBDT stacking.
-- [Recommender Systems, Multi-Stage Retrieval & Learning-to-Rank](.agent/skills/kaggle-tabular-playbook/references/recsys_retrieval_and_ltr.md): Two-stage session RecSys (leak-free temporal/fold separation, multi-view co-visitation + subgraph GNNs, post-FE negative downsampling, `PairLogitPairwise`/unified multi-objective GBDTs, calibrated rank/GNN fusion) and tabular query/session LTR (transductive count encoding, dual-level duplicate-entity ranks, strictly causal numeric/rank history, post-FE group capping, per-group normalization).
+- [Recommender Systems, Multi-Stage Retrieval, LTR & Universal Behavioral Profiles](.agent/skills/kaggle-tabular-playbook/references/recsys_retrieval_and_ltr.md): Two-stage session RecSys (leak-free temporal/fold separation, multi-view co-visitation + subgraph GNNs, post-FE negative downsampling, `PairLogitPairwise`/unified multi-objective GBDTs, calibrated rank/GNN fusion), tabular query/session LTR (transductive count encoding, dual-level duplicate-entity ranks, strictly causal numeric/rank history, post-FE group capping, per-group normalization), and multi-table universal behavioral representations (GRU autoencoder + ID-free cadence twin, heterogeneous causal multi-task Transformer with improved `logQ` softmax, small-LM serialized logs, multi-edge `TwHIN`/GNNs, dense proxy-task inverted-bottleneck ResMLP stacking, and per-user unit-$L_2$ + `QuantileTransformer` + mean-fill concatenation).
 
 ### Reinforcement Learning & Simulation Cookbooks (`kaggle-rl-simulation`)
 - [New Simulation Competition Starter](Handbook/reinforcement-learning/simulation-competition-starter.md): General workflow, transferable lessons, resource-aware algorithm choices and a ready-to-adapt kickoff prompt.
@@ -157,6 +162,7 @@ Not every winning trick belongs in `.agent/skills/`:
 ### LLM & Reasoning Cookbooks (`kaggle-llm-reasoning-playbook`)
 - [vLLM Serving, Persistent TIR Pools, Time Budgeting & Consensus Voting](.agent/skills/kaggle-llm-reasoning-playbook/references/vllm_tir_budgeting_and_voting.md): OS page-cache preloading, FP8 KV-cache + prefix caching, dynamic sequential budget scheduler, uncatchable-leader early stopping, tail-windowed median entropy vote-dominant consensus, and adversarial-ordering + Benjamini-Hochberg validation.
 - [LLM Post-Training, Classification, Reward Modeling, Extraction & MT](.agent/skills/kaggle-llm-reasoning-playbook/references/llm_posttraining_classification_and_mt.md): 5-rule Trainable-Trace SFT & 2-stage memorize→execute, target-token CE masking, `FlexAttention` suffixes, online TTT + DML, privileged 70B distillation, W8A8/GPTQ8 cascades, byte-level `ByT5` + Source-Grounded MBR, scientific extraction, offline synthesis amortization + vocab-shrunk TTT, asymmetric code abstention, BF16→GGUF parity, and open-catalog `Recall@K` bi-encoder retrieval + `14B→32B→72B` pointwise/listwise reranking funnels.
+- [Agentic Harness Engineering, Tool-Use Agents & Asymmetric Abstention](.agent/skills/kaggle-llm-reasoning-playbook/references/agentic_harness_and_tool_agents.md): Fixed-budget law ($\bar{n} \approx R T_{\text{budget}} / (N \bar{L})$), lossless structural preprocessing + `catalog.md` / Structure Cards (no rules in code), persistent MCP `bubblewrap` sandboxes + resource fences + inclusive-date midnight fix, prefix-cache-friendly compaction (`tool_choice: none`) + real `tokenizer.json` counting + host-RAM KV cache, `cuBLAS` FP8 epilogue GEMMs + FP32 recurrent state + flip-rate screening + function-preserving speculative drafters, SPRT lead-by-2 anytime voting + coverage-first scheduling + blind tie-breaks + disagreement auditing, MM-RAG refusal training (on-policy SFT, DPO vs. GRPO, domain blocking), Fusion-in-Thought + blind-teacher compact CoT factories, per-part weighted SFT loss, and exact rank-concatenated LoRA merging.
 
 ### Time Series & Spatiotemporal Cookbooks (`kaggle-time-series-playbook`)
 - [Spatiotemporal Forecasting Recipes](.agent/skills/kaggle-time-series-playbook/references/spatiotemporal_forecasting_recipes.md): Kinematic `GaussianNLLLoss` (position + velocity + acceleration), numerator-normalized decayed `TemporalHuber`, `cumsum` step integration, external context-node attention injection, early-frame origin-shift augmentation, and polar-vector trajectory ensembling.
@@ -164,6 +170,7 @@ Not every winning trick belongs in `.agent/skills/`:
 
 ### Audio & Signal Classification Cookbooks (`kaggle-audio-signal-playbook`)
 - [Cosine Embedding Distillation, Capped Soft PL, Rank Blending, Shared-Mel OpenVINO & OOD Speech ASR](.agent/skills/kaggle-audio-signal-playbook/references/audio_distillation_pl_serving.md): Cosine teacher-student distillation head, label-sum-capped soft pseudo-labeling with `1/sqrt(site_count)` balancing, per-column percentile rank blending, uncertainty-adaptive recording smoothing, shared-spectrogram OpenVINO CPU graphs, and OOD speech ASR (`Whisper` compact tokenizers, frozen hidden-state CTC fusion, decoupled punctuation restoration, & KenLM hygiene).
+- [Audio Source Separation, Noise-Robust Training & Dual-ASR Fusion](.agent/skills/kaggle-audio-signal-playbook/references/source_separation_and_dual_asr.md): Band-split dual-axis RoPE Transformers (vs. absolute PE collapse), FP32 `STFT`/`iSTFT`, multi-res complex MAE, `TFC-TDF-ResUNet`, FIFO loudness-gated remix pools, phase-inversion TTA, cascaded residual extraction, per-stem blending, loss-quantile truncation (`(batch, stem)` vs. `(batch, time)`), iterative single-stem filtering with OOD pitch/tempo anti-memorization shift, and dual-ASR fusion (oracle min-WER, agreement-or-dual rendering, N-best rewriter + raw spans, FP32 deterministic parity).
 
 ### Scientific ML & Combinatorial Optimization Cookbooks (`kaggle-scientific-optimization-playbook`)
 - [Physics Inversion, Cross-Modal Digitization, DAG Stacking & Best-of-K Portfolios](.agent/skills/kaggle-scientific-optimization-playbook/references/physics_inverse_and_cross_modal.md): Five forward-operator PDE-DL paradigms, linearized Bayesian GLL calibration (`MIN_SIGMA` floor + Median-Thresholded Ensemble Loss), differentiable metric-filter surrogates + `DRaFT-LV` + async `GPU0→CPU→GPU1`, single-step HR rectification + Fourier resampling + lag-aligned Weighted Median, weak-annotations-as-features DAG GCNs, and Best-of-K 3D portfolios.
@@ -174,7 +181,7 @@ Not every winning trick belongs in `.agent/skills/`:
 ## 📁 Full Repository Structure
 
 ```text
-kaggle-skills/
+ai-comp-skills/
 ├── README.md                                 # Concise overview & navigation
 ├── DETAILS.md                                # Full competition index, cookbooks & tree (this file)
 ├── AGENTS.md                                 # Portable cross-machine / cross-agent operating manual
@@ -216,7 +223,8 @@ kaggle-skills/
 │       │   ├── SKILL.md
 │       │   └── references/
 │       │       ├── vllm_tir_budgeting_and_voting.md
-│       │       └── llm_posttraining_classification_and_mt.md
+│       │       ├── llm_posttraining_classification_and_mt.md
+│       │       └── agentic_harness_and_tool_agents.md
 │       ├── kaggle-time-series-playbook/
 │       │   ├── SKILL.md
 │       │   └── references/
@@ -225,7 +233,8 @@ kaggle-skills/
 │       ├── kaggle-audio-signal-playbook/
 │       │   ├── SKILL.md
 │       │   └── references/
-│       │       └── audio_distillation_pl_serving.md
+│       │       ├── audio_distillation_pl_serving.md
+│       │       └── source_separation_and_dual_asr.md
 │       ├── kaggle-scientific-optimization-playbook/
 │       │   ├── SKILL.md
 │       │   └── references/
@@ -254,7 +263,8 @@ kaggle-skills/
     │   ├── neurips-open-polymer-2025.md
     │   ├── um-mcts-strength.md
     │   ├── otto-recommender-system.md
-    │   └── aeroclub-recsys-2025.md
+    │   ├── aeroclub-recsys-2025.md
+    │   └── recsys-challenge-2025-synerise.md
     ├── reinforcement-learning/               # Multi-agent RL & simulation challenges
     │   ├── simulation-competition-starter.md
     │   ├── kaggriculture.md
@@ -286,7 +296,9 @@ kaggle-skills/
     │   ├── arc-prize-2025.md
     │   ├── konwinski-prize.md
     │   ├── ai-agent-security-tool-attacks.md
-    │   └── eedi-mining-misconceptions.md
+    │   ├── eedi-mining-misconceptions.md
+    │   ├── zaic-2026-datamate.md
+    │   └── kdd-cup-2025-crag-mm.md
     ├── time_series/                          # Time series & forecasting post-mortems
     │   ├── nfl-big-data-bowl-2026.md
     │   ├── jane-street-realtime-market.md
@@ -305,7 +317,9 @@ kaggle-skills/
     │   ├── ariel-data-challenge-2025.md
     │   ├── drawing-with-llms.md
     │   ├── bengaliai-speech-asr.md
-    │   └── isic-2024-skin-cancer.md
+    │   ├── isic-2024-skin-cancer.md
+    │   ├── zaic-2026-lifemate.md
+    │   └── sound-demixing-challenge-2023.md
     └── optimization/                         # Combinatorial optimization & neural compression
         ├── santa-2025-tree-packing.md
         ├── neurogolf-2026.md
